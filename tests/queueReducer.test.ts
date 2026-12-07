@@ -44,7 +44,7 @@ function makeResult(overrides: Partial<TriageResult> = {}): TriageResult {
 }
 
 const META: TriageMeta = {
-  promptVersion: "extractor.v1",
+  promptVersion: "extractor.v2",
   aiConfigured: true,
   aiResults: 1,
   fallbackResults: 0,
@@ -61,7 +61,7 @@ describe("queueReducer", () => {
       meta: META
     });
 
-    expect(loaded.announcement).toContain("AI live · gemini-2.5-flash · prompt extractor.v1");
+    expect(loaded.announcement).toContain("AI live · gemini-2.5-flash · prompt extractor.v2");
 
     const confirmed = queueReducer(loaded, { type: "confirm", id: "m1" });
     expect(confirmed.items[0]?.operatorStatus).toBe("Confirmed by operator");

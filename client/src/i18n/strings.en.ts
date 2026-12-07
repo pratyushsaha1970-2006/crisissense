@@ -134,7 +134,7 @@ export const en = {
   "card.relatedNotice": "Possibly related to {ids}, not merged{reasonSuffix}",
   "card.relatedReasonSuffix": ": {reason}",
   "card.verificationReasons": "Verification reasons:",
-  "card.sourceAi": "AI · extractor.v1",
+  "card.sourceAi": "AI · extractor.v2",
   "card.sourceFallback": "Rule-based estimate · AI unavailable",
   "card.decisionTrail": "Decision trail",
   "card.traceAiModel": "AI ({model})",

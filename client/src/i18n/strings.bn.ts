@@ -136,7 +136,7 @@ export const bn: Record<TranslationKey, string> = {
   "card.relatedNotice": "{ids}-এর সাথে সম্পর্কিত হতে পারে, একীভূত নয়{reasonSuffix}",
   "card.relatedReasonSuffix": ": {reason}",
   "card.verificationReasons": "যাচাইয়ের কারণ:",
-  "card.sourceAi": "AI · extractor.v1",
+  "card.sourceAi": "AI · extractor.v2",
   "card.sourceFallback": "নিয়ম-ভিত্তিক অনুমান · AI অনুপলব্ধ",
   "card.decisionTrail": "সিদ্ধান্তের ধাপ",
   "card.traceAiModel": "AI ({model})",

@@ -7,8 +7,8 @@ export interface AgentRegistryEntry {
 export const AGENT_REGISTRY: readonly AgentRegistryEntry[] = [
   {
     agent: "extractor",
-    version: 1,
-    promptFile: "prompts/extractor.v1.md"
+    version: 2,
+    promptFile: "prompts/extractor.v2.md"
   },
   {
     agent: "prioritizer",

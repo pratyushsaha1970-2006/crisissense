@@ -8,6 +8,7 @@ import { detectVulnerableGroups } from "../security/vulnerability.js";
 import { CircuitBreaker } from "../triage/circuitBreaker.js";
 import { ruleBasedReport } from "../triage/fallback.js";
 import { groundReport } from "../triage/groundCheck.js";
+import { guardVagueLocation } from "../triage/locationGuard.js";
 import type { LlmClient } from "../triage/llm.js";
 import type {
   ExtractedReport,
@@ -31,7 +32,7 @@ import {
 import { run as runPlanner } from "./planner.js";
 import { run as runPrioritizer } from "./prioritizer.js";
 
-const PROMPT_VERSION = "extractor.v1";
+const PROMPT_VERSION = "extractor.v2";
 const DEFAULT_CACHE_MAX_ENTRIES = 200;
 const DEFAULT_CACHE_TTL_MS = 15 * 60 * 1000;
 const DEFAULT_REQUEST_BUDGET_MS = 55_000;
@@ -210,6 +211,45 @@ function applySecurityScanners(
   };
 }
 
+function finalizeExtractedReport(
+  baseReport: ExtractedReport,
+  maskedText: string,
+  source: "ai" | "fallback",
+  baseReasons: readonly string[],
+  injection: InjectionScanResult,
+  prank: PrankScanResult
+): {
+  report: ExtractedReport;
+  place: PlaceRef | null;
+  needsVerification: boolean;
+  verificationReasons: string[];
+  boatRemovedExtractor: boolean;
+  locationGuardTrace: TraceEntry | null;
+} {
+  const locGuarded = guardVagueLocation(baseReport);
+  const verification = decideVerification(locGuarded.report, source, baseReasons);
+  const merged = applySecurityScanners(
+    locGuarded.report,
+    verification.needsVerification,
+    verification.verificationReasons,
+    injection,
+    prank
+  );
+  const extGuard = applyExtractorBoatGuardrail(merged.report, maskedText);
+  // Gazetteer lookup ONLY when grounded/guarded location is non-null.
+  const matched = extGuard.report.location !== null ? matchPlace(extGuard.report.location) : null;
+  const place: PlaceRef | null = matched ? { key: matched.key, name: matched.name } : null;
+
+  return {
+    report: extGuard.report,
+    place,
+    needsVerification: merged.needsVerification,
+    verificationReasons: merged.verificationReasons,
+    boatRemovedExtractor: extGuard.removed,
+    locationGuardTrace: locGuarded.traceEntry
+  };
+}
+
 const defaultTriageCache = new TriageCache();
 
 export function clearTriageCache(): void {
@@ -334,25 +374,19 @@ export async function runPipeline(
         aiReport.injuries.length +
         aiReport.evidence.length;
       const grounded = groundReport(aiReport, item.text);
-      const verification = decideVerification(grounded.report, "ai", grounded.reasons);
-      const modelUsed = extractSummary.modelsById.get(item.id) ?? extractSummary.modelsUsed[0];
-      const merged = applySecurityScanners(
+      const finalized = finalizeExtractedReport(
         grounded.report,
-        verification.needsVerification,
-        verification.verificationReasons,
+        item.text,
+        "ai",
+        grounded.reasons,
         item.injection,
         item.prank
       );
-      const extGuard = applyExtractorBoatGuardrail(merged.report, item.text);
-
-      // Gazetteer lookup ONLY when grounded location is non-null.
-      const matched =
-        extGuard.report.location !== null ? matchPlace(extGuard.report.location) : null;
-      const place: PlaceRef | null = matched ? { key: matched.key, name: matched.name } : null;
+      const modelUsed = extractSummary.modelsById.get(item.id) ?? extractSummary.modelsUsed[0];
 
       const extractorTrace: TraceEntry = {
         agent: "Extractor",
-        version: "v1",
+        version: "v2",
         source: "ai",
         ...(modelUsed ? { model: modelUsed } : {})
       };
@@ -362,31 +396,28 @@ export async function runPipeline(
         modelUsed: modelUsed ?? "",
         assertedFacts,
         removedFacts: grounded.removals.total,
-        report: extGuard.report,
-        boatRemovedExtractor: extGuard.removed,
-        place,
-        needsVerification: merged.needsVerification,
-        verificationReasons: merged.verificationReasons,
+        report: finalized.report,
+        boatRemovedExtractor: finalized.boatRemovedExtractor,
+        locationGuardTrace: finalized.locationGuardTrace,
+        place: finalized.place,
+        needsVerification: finalized.needsVerification,
+        verificationReasons: finalized.verificationReasons,
         extractorTrace
       };
     }
 
     const fallbackReport = ruleBasedReport(item.id, item.text);
-    const verification = decideVerification(fallbackReport, "fallback", []);
-    const merged = applySecurityScanners(
+    const finalized = finalizeExtractedReport(
       fallbackReport,
-      verification.needsVerification,
-      verification.verificationReasons,
+      item.text,
+      "fallback",
+      [],
       item.injection,
       item.prank
     );
-    const extGuard = applyExtractorBoatGuardrail(merged.report, item.text);
-    const matched =
-      extGuard.report.location !== null ? matchPlace(extGuard.report.location) : null;
-    const place: PlaceRef | null = matched ? { key: matched.key, name: matched.name } : null;
     const extractorTrace: TraceEntry = {
       agent: "Extractor",
-      version: "v1",
+      version: "v2",
       source: "rules",
       note: extractSummary.circuitOpen ? "circuit open, rule-based fallback" : "rule-based fallback"
     };
@@ -396,11 +427,12 @@ export async function runPipeline(
       modelUsed: "",
       assertedFacts: 0,
       removedFacts: 0,
-      report: extGuard.report,
-      boatRemovedExtractor: extGuard.removed,
-      place,
-      needsVerification: merged.needsVerification,
-      verificationReasons: merged.verificationReasons,
+      report: finalized.report,
+      boatRemovedExtractor: finalized.boatRemovedExtractor,
+      locationGuardTrace: finalized.locationGuardTrace,
+      place: finalized.place,
+      needsVerification: finalized.needsVerification,
+      verificationReasons: finalized.verificationReasons,
       extractorTrace
     };
   });
@@ -454,22 +486,19 @@ export async function runPipeline(
       const injection = scanInjection(masked);
       const prank = scanPrank(masked);
       const baseReport = ruleBasedReport(ki.id, masked);
-      const verification = decideVerification(baseReport, "fallback", []);
-      const secured = applySecurityScanners(
+      const finalized = finalizeExtractedReport(
         baseReport,
-        verification.needsVerification,
-        verification.verificationReasons,
+        masked,
+        "fallback",
+        [],
         injection,
         prank
       );
-      const guarded = applyExtractorBoatGuardrail(secured.report, masked);
-      const matched =
-        guarded.report.location !== null ? matchPlace(guarded.report.location) : null;
       return {
         id: ki.id,
         maskedText: masked,
-        report: guarded.report,
-        place: matched ? { key: matched.key, name: matched.name } : null,
+        report: finalized.report,
+        place: finalized.place,
         priorityScore: 100,
         vulnerableGroups: detectVulnerableGroups(masked),
         isKnown: true
@@ -616,6 +645,7 @@ export async function runPipeline(
     const needsVerification = entry.needsVerification || aOut.needsVerification;
     const trace: TraceEntry[] = [
       entry.extractorTrace,
+      ...(entry.locationGuardTrace ? [entry.locationGuardTrace] : []),
       entry.prioritizerTrace,
       entry.deduperTrace,
       entry.plannerTrace,

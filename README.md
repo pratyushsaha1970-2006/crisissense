@@ -54,7 +54,7 @@ flowchart LR
 ### The five agents
 | Agent | Prompt | What it does | Deterministic guardrail / fallback |
 |---|---|---|---|
-| Extractor | `prompts/extractor.v1.md` | Fields + evidence for each message, batched | Zod schema, grounding check, rule extractor (keywords, numbers in 3 scripts, gazetteer place match) |
+| Extractor | `prompts/extractor.v2.md` | Fields + evidence for each message, batched | Zod schema, grounding check, vague-location guard, rule extractor (keywords, numbers in 3 scripts, gazetteer place match) |
 | Prioritizer | `prompts/prioritizer.v1.md` | Urgency, priority score, response target | `rules.v1`: life-safety floor, vulnerable bump, relief-only ceiling, prank/injection ceiling |
 | Deduper | `prompts/deduper.v2.md` | Merges repeat reports of one incident (also across Simulate Night waves) | Never merges without location evidence; needs same place, same incident type and compatible people count; otherwise "Possibly related" |
 | Planner | `prompts/planner.v1.md` | Suggests up to 3 teams from a fixed unit catalog | Unknown units dropped; rescue boat only with a water rescue signal; never dispatches |

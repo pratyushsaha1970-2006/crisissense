@@ -24,9 +24,10 @@ describe("buildUserContent", () => {
 
 describe("loadPrompt", () => {
   it("appends Allowed values with schema enums and a valid example report for extractor", () => {
-    const systemPrompt = loadPrompt("extractor", 1);
+    const systemPrompt = loadPrompt("extractor", 2);
 
     expect(systemPrompt).toContain("## Allowed values");
+    expect(systemPrompt.toLowerCase()).toContain("flood zone");
     for (const val of [...LANGUAGES, ...URGENCY, ...RESOURCES, ...FLAGS]) {
       expect(systemPrompt).toContain(val);
     }
@@ -35,5 +36,10 @@ describe("loadPrompt", () => {
     expect(match).not.toBeNull();
     const exampleParsed = JSON.parse(match![1]);
     expect(ExtractorResponseSchema.safeParse(exampleParsed).success).toBe(true);
+  });
+
+  it("keeps extractor v1 prompt loadable on disk", () => {
+    const v1Prompt = loadPrompt("extractor", 1);
+    expect(v1Prompt).toContain("## Allowed values");
   });
 });

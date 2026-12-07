@@ -64,7 +64,7 @@ describe("QueuePanel", () => {
     ];
 
     const meta: TriageMeta = {
-      promptVersion: "extractor.v1",
+      promptVersion: "extractor.v2",
       aiConfigured: true,
       aiResults: 4,
       fallbackResults: 0,
@@ -98,14 +98,14 @@ describe("QueuePanel", () => {
     expect(screen.getByText("Low: 1")).toBeTruthy();
     expect(screen.getByText("Needs verification: 2")).toBeTruthy();
     expect(
-      screen.getByText("AI live · gemini-2.5-flash, gemini-2.5-flash-lite · prompt extractor.v1")
+      screen.getByText("AI live · gemini-2.5-flash, gemini-2.5-flash-lite · prompt extractor.v2")
     ).toBeTruthy();
   });
 
   it("shows the Partial status badge when mode is partial", () => {
     const items: QueueItem[] = [makeItem("m1", "high", true), makeItem("m2", "low", false)];
     const meta: TriageMeta = {
-      promptVersion: "extractor.v1",
+      promptVersion: "extractor.v2",
       aiConfigured: true,
       aiResults: 1,
       fallbackResults: 1,
@@ -133,7 +133,7 @@ describe("QueuePanel", () => {
   it("shows the Backup mode badge when aiConfigured is true and mode is backup", () => {
     const items: QueueItem[] = [makeItem("m1", "high", true)];
     const meta: TriageMeta = {
-      promptVersion: "extractor.v1",
+      promptVersion: "extractor.v2",
       aiConfigured: true,
       aiResults: 0,
       fallbackResults: 1,
@@ -163,7 +163,7 @@ describe("QueuePanel", () => {
   it('shows "AI not configured, rule-based estimates only" when aiConfigured is false', () => {
     const items: QueueItem[] = [makeItem("m1", "high", true)];
     const meta: TriageMeta = {
-      promptVersion: "extractor.v1",
+      promptVersion: "extractor.v2",
       aiConfigured: false,
       aiResults: 0,
       fallbackResults: 1,
@@ -189,7 +189,7 @@ describe("QueuePanel", () => {
   it("shows batch deduper totals in header and skipReason when AI is skipped", () => {
     const items: QueueItem[] = [makeItem("m1", "high", true)];
     const meta: TriageMeta = {
-      promptVersion: "extractor.v1",
+      promptVersion: "extractor.v2",
       aiConfigured: true,
       aiResults: 0,
       fallbackResults: 1,

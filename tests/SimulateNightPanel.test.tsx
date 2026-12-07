@@ -38,7 +38,7 @@ function makeWaveResponse(count: number, mode: TriageMeta["mode"] = "ai") {
   }));
 
   const meta: TriageMeta = {
-    promptVersion: "extractor.v1",
+    promptVersion: "extractor.v2",
     aiConfigured: true,
     aiResults: mode === "backup" ? 0 : count,
     fallbackResults: mode === "backup" ? count : 0,

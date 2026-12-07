@@ -136,7 +136,7 @@ export const hi: Record<TranslationKey, string> = {
   "card.relatedNotice": "{ids} से संबंधित हो सकता है, मर्ज नहीं किया गया{reasonSuffix}",
   "card.relatedReasonSuffix": ": {reason}",
   "card.verificationReasons": "सत्यापन के कारण:",
-  "card.sourceAi": "AI · extractor.v1",
+  "card.sourceAi": "AI · extractor.v2",
   "card.sourceFallback": "नियम-आधारित अनुमान · AI अनुपलब्ध",
   "card.decisionTrail": "निर्णय ट्रेल",
   "card.traceAiModel": "AI ({model})",

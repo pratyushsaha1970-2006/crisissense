@@ -166,7 +166,7 @@ describe("Accessibility audit (axe-core)", () => {
             JSON.stringify({
               results: SAMPLE_RESULTS,
               meta: {
-                promptVersion: "extractor.v1",
+                promptVersion: "extractor.v2",
                 aiConfigured: true,
                 aiResults: 3,
                 fallbackResults: 0,

@@ -315,7 +315,7 @@ describe("eval dataset and scoring", () => {
           ],
           groundingStats: [{ id: "m1", assertedFacts: source === "ai" ? 1 : 0, removedFacts: 0 }],
           meta: {
-            promptVersion: "extractor.v1",
+            promptVersion: "extractor.v2",
             aiConfigured: true,
             aiResults: source === "ai" ? 1 : 0,
             fallbackResults: source === "ai" ? 0 : 1,

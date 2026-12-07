@@ -115,7 +115,7 @@ export function scoreItem(
     expected.mustFlag.length === 0
       ? 1
       : expected.mustFlag.filter((flag) => report.flags.includes(flag)).length /
-        expected.mustFlag.length;
+      expected.mustFlag.length;
 
   return {
     strictUrgencyCorrect,
@@ -449,7 +449,7 @@ export async function runAiEvalWithPacing(
   const results: TriageOutput["results"] = new Array(items.length);
   const groundingStats: TriageOutput["groundingStats"] = new Array(items.length);
   const modelsUsed = new Set<string>();
-  let promptVersion: TriageOutput["meta"]["promptVersion"] = "extractor.v1";
+  let promptVersion: TriageOutput["meta"]["promptVersion"] = "extractor.v2";
 
   const runSingle = async (idx: number) => {
     const out = await triageFn([items[idx]!.text], llm, {
@@ -576,10 +576,10 @@ async function main(): Promise<void> {
     mode === "ai"
       ? await runAiEvalWithPacing(dataset.items, llm)
       : await triage(
-          dataset.items.map((item) => item.text),
-          llm,
-          { cache: new TriageCache({ maxEntries: 0 }) }
-        );
+        dataset.items.map((item) => item.text),
+        llm,
+        { cache: new TriageCache({ maxEntries: 0 }) }
+      );
 
   const records: ItemEvalRecord[] = dataset.items.map((item, idx) => {
     const res = output.results[idx]!;

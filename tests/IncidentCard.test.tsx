@@ -264,7 +264,7 @@ describe("IncidentCard", () => {
             JSON.stringify({
               results: [fallbackItem],
               meta: {
-                promptVersion: "extractor.v1",
+                promptVersion: "extractor.v2",
                 aiConfigured: true,
                 aiResults: 0,
                 fallbackResults: 1,
@@ -284,7 +284,7 @@ describe("IncidentCard", () => {
             JSON.stringify({
               results: [fallbackItem],
               meta: {
-                promptVersion: "extractor.v1",
+                promptVersion: "extractor.v2",
                 aiConfigured: true,
                 aiResults: 0,
                 fallbackResults: 1,
@@ -307,7 +307,7 @@ describe("IncidentCard", () => {
           JSON.stringify({
             results: [aiItem],
             meta: {
-              promptVersion: "extractor.v1",
+              promptVersion: "extractor.v2",
               aiConfigured: true,
               aiResults: 1,
               fallbackResults: 0,
@@ -343,7 +343,7 @@ describe("IncidentCard", () => {
     await user.click(screen.getByRole("button", { name: "Retry report m1 with AI" }));
 
     await waitFor(() => {
-      expect(screen.getByText("AI · extractor.v1")).toBeTruthy();
+      expect(screen.getByText("AI · extractor.v2")).toBeTruthy();
     });
     expect(screen.getAllByText("Haldia dock").length).toBeGreaterThanOrEqual(1);
     expect(screen.queryByRole("button", { name: "Retry report m1 with AI" })).toBeNull();

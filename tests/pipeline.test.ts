@@ -111,7 +111,7 @@ describe("agent pipeline & registry", () => {
     expect(fakeLlm.generateJson).toHaveBeenCalledTimes(6);
     expect(output.results).toHaveLength(8);
     expect(output.results[0]?.trace.map((t) => `${t.agent}:${t.version}`)).toEqual([
-      "Extractor:v1",
+      "Extractor:v2",
       "Prioritizer:v1",
       "Deduper:v2",
       "Planner:v1",
@@ -156,7 +156,7 @@ describe("agent pipeline & registry", () => {
       "auditor"
     ]);
     for (const entry of AGENT_REGISTRY) {
-      expect(entry.version).toBe(entry.agent === "deduper" ? 2 : 1);
+      expect(entry.version).toBe(entry.agent === "extractor" || entry.agent === "deduper" ? 2 : 1);
       const fullPath = path.join(process.cwd(), entry.promptFile);
       expect(fs.existsSync(fullPath), entry.promptFile).toBe(true);
     }

@@ -1,9 +1,9 @@
 {
   "version": "labelled-set.v1",
   "mode": "offline",
-  "evaluatedAt": "2026-12-07T17:03:39.905Z",
+  "evaluatedAt": "2026-12-07T17:23:07.374Z",
   "meta": {
-    "promptVersion": "extractor.v1",
+    "promptVersion": "extractor.v2",
     "aiConfigured": false,
     "aiResults": 0,
     "fallbackResults": 40,

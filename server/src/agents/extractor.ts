@@ -9,7 +9,7 @@ import { buildUserContent, loadPrompt, type PromptMessageItem } from "../triage/
 import { type ExtractedReport, ExtractorResponseSchema } from "../triage/schema.js";
 
 export const name = "extractor";
-export const version = 1;
+export const version = 2;
 
 const BATCH_SIZE = 4;
 const MAX_CONCURRENCY = 3;

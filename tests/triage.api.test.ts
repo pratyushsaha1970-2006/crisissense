@@ -135,7 +135,7 @@ describe("POST /api/triage", () => {
     expect(res.status).toBe(200);
     const body = res.body as TriageApiResponseBody;
     expect(body.meta).toEqual({
-      promptVersion: "extractor.v1",
+      promptVersion: "extractor.v2",
       aiConfigured: true,
       aiResults: 1,
       fallbackResults: 0,

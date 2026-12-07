@@ -61,7 +61,7 @@ describe("Keyboard navigation and Escape handling", () => {
             JSON.stringify({
               results: [SAMPLE_RESULT],
               meta: {
-                promptVersion: "extractor.v1",
+                promptVersion: "extractor.v2",
                 aiConfigured: true,
                 aiResults: 1,
                 fallbackResults: 0,
