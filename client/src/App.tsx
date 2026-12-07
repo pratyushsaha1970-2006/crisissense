@@ -19,6 +19,7 @@ interface HealthResponse {
 export default function App() {
   const [serverStatus, setServerStatus] = useState<ServerStatus>("checking");
   const [queueState, dispatch] = useReducer(queueReducer, initialQueueState);
+  const [retryingId, setRetryingId] = useState<string | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -87,6 +88,36 @@ export default function App() {
     dispatch({ type: "undoReject", id });
   }
 
+  async function handleRetryWithAi(id: string, text: string) {
+    setRetryingId(id);
+    try {
+      const response = await fetch("/api/triage", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ messages: [text] })
+      });
+
+      if (!response.ok) {
+        dispatch({ type: "announce", message: "AI still busy, try again in a minute" });
+        return;
+      }
+
+      const data = (await response.json()) as { results?: TriageResult[] };
+      const retried = data.results?.[0];
+      if (retried && retried.source === "ai") {
+        dispatch({ type: "replaceItem", id, result: retried });
+      } else {
+        dispatch({ type: "announce", message: "AI still busy, try again in a minute" });
+      }
+    } catch {
+      dispatch({ type: "announce", message: "AI still busy, try again in a minute" });
+    } finally {
+      setRetryingId((current) => (current === id ? null : current));
+    }
+  }
+
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col">
       <div
@@ -127,6 +158,8 @@ export default function App() {
               onEdit={handleEdit}
               onReject={handleReject}
               onUndoReject={handleUndoReject}
+              onRetry={handleRetryWithAi}
+              retryingId={retryingId}
             />
           </div>
         </div>

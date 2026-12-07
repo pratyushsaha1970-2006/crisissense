@@ -15,7 +15,7 @@ describe("POST /api/triage", () => {
     vi.restoreAllMocks();
   });
 
-  it("returns 400 for invalid bodies ({}, [], 51 messages, 1001-char message)", async () => {
+  it("returns 400 for invalid bodies ({}, [], 51 messages, 1001-char message, non-string item)", async () => {
     const app = createApp({ llm: null });
 
     const emptyObjRes = await request(app).post("/api/triage").send({});
@@ -35,6 +35,27 @@ describe("POST /api/triage", () => {
       .post("/api/triage")
       .send({ messages: ["a".repeat(1001)] });
     expect(tooLongRes.status).toBe(400);
+
+    const nonStringRes = await request(app)
+      .post("/api/triage")
+      .send({ messages: [123] });
+    expect(nonStringRes.status).toBe(400);
+  });
+
+  it("returns 500 Internal error without a stack trace when an unexpected error occurs", async () => {
+    const brokenBreaker = {
+      isOpen: () => {
+        throw new Error("Unexpected boom in breaker");
+      }
+    } as unknown as import("../server/src/triage/circuitBreaker.js").CircuitBreaker;
+
+    const app = createApp({ llm: null, circuitBreaker: brokenBreaker });
+    const res = await request(app).post("/api/triage").send({ messages: ["help"] });
+
+    expect(res.status).toBe(500);
+    expect(res.body).toEqual({ error: "Internal error" });
+    expect(res.text).not.toContain("Unexpected boom");
+    expect(res.text).not.toContain("at ");
   });
 
   it('returns 200 with source "ai" and mode "ai" on happy path and masks PII', async () => {

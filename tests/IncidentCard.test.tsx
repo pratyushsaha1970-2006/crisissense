@@ -1,12 +1,14 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import App from "../client/src/App.js";
 import { IncidentCard } from "../client/src/components/IncidentCard.js";
 import type { QueueItem } from "../client/src/state/queueReducer.js";
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
 });
 
 function makeItem(overrides: Partial<QueueItem> = {}): QueueItem {
@@ -121,5 +123,180 @@ describe("IncidentCard", () => {
     expect(screen.getByRole("button", { name: "Confirm report m2" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Edit report m2" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Reject report m2" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Retry report m2 with AI" })).toBeTruthy();
+  });
+
+  it("renders non-empty evidence quotes inside <li> and never renders an empty <li>", () => {
+    const item = makeItem({
+      originalText: "Help near Haldia dock, call [PHONE]",
+      report: {
+        ...makeItem().report,
+        evidence: ["Haldia dock", "", "   "]
+      }
+    });
+
+    const { container } = render(
+      <IncidentCard
+        item={item}
+        onConfirm={vi.fn()}
+        onEdit={vi.fn()}
+        onReject={vi.fn()}
+        onUndoReject={vi.fn()}
+      />
+    );
+
+    const details = container.querySelector("details");
+    expect(details).not.toBeNull();
+    const evidenceItems = Array.from(details!.querySelectorAll("li"));
+    expect(evidenceItems).toHaveLength(1);
+    expect(evidenceItems[0]?.textContent).toBe("Haldia dock");
+  });
+
+  it('Retry with AI posts single message and updates card on AI success or announces busy when fallback', async () => {
+    const user = userEvent.setup();
+
+    const fallbackItem = {
+      id: "m1",
+      originalText: "3 jon atke ache near Haldia dock",
+      report: {
+        id: "m1",
+        language: "other",
+        location: null,
+        peopleCount: 3,
+        injuries: [],
+        resourcesNeeded: [],
+        urgency: "critical",
+        confidence: 0.3,
+        reason: "AI unavailable, rule-based estimate: matched atke",
+        evidence: [],
+        flags: []
+      },
+      source: "fallback",
+      needsVerification: true,
+      verificationReasons: ["Rule-based fallback used"]
+    };
+
+    const aiItem = {
+      id: "m1",
+      originalText: "3 jon atke ache near Haldia dock",
+      report: {
+        id: "m1",
+        language: "code_mixed",
+        location: "Haldia dock",
+        peopleCount: 3,
+        injuries: [],
+        resourcesNeeded: ["rescue_boat"],
+        urgency: "critical",
+        confidence: 0.93,
+        reason: "Three people trapped near Haldia dock.",
+        evidence: ["3 jon", "Haldia dock"],
+        flags: []
+      },
+      source: "ai",
+      needsVerification: false,
+      verificationReasons: []
+    };
+
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === "string" ? input : input.toString();
+      if (url === "/api/health") {
+        return new Response(JSON.stringify({ status: "ok", service: "crisissense" }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" }
+        });
+      }
+
+      if (url === "/api/triage") {
+        const callIndex = fetchMock.mock.calls.filter(
+          (c) => (typeof c[0] === "string" ? c[0] : c[0].toString()) === "/api/triage"
+        ).length;
+
+        if (callIndex === 1) {
+          return new Response(
+            JSON.stringify({
+              results: [fallbackItem],
+              meta: {
+                promptVersion: "extractor.v1",
+                aiConfigured: true,
+                aiResults: 0,
+                fallbackResults: 1,
+                cached: 0,
+                modelsUsed: [],
+                mode: "backup",
+                circuitOpen: false
+              }
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } }
+          );
+        }
+
+        if (callIndex === 2) {
+          // Retry #1 still returns fallback -> announces busy
+          return new Response(
+            JSON.stringify({
+              results: [fallbackItem],
+              meta: {
+                promptVersion: "extractor.v1",
+                aiConfigured: true,
+                aiResults: 0,
+                fallbackResults: 1,
+                cached: 0,
+                modelsUsed: [],
+                mode: "backup",
+                circuitOpen: false
+              }
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } }
+          );
+        }
+
+        // Retry #2 returns AI result -> replaces card
+        expect(init?.method).toBe("POST");
+        expect(JSON.parse(String(init?.body))).toEqual({
+          messages: ["3 jon atke ache near Haldia dock"]
+        });
+        return new Response(
+          JSON.stringify({
+            results: [aiItem],
+            meta: {
+              promptVersion: "extractor.v1",
+              aiConfigured: true,
+              aiResults: 1,
+              fallbackResults: 0,
+              cached: 0,
+              modelsUsed: ["gemini-2.5-flash"],
+              mode: "ai",
+              circuitOpen: false
+            }
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      }
+
+      return new Response("Not Found", { status: 404 });
+    });
+
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<App />);
+
+    const textarea = screen.getByLabelText("Incoming messages (one per line)");
+    await user.type(textarea, "3 jon atke ache near Haldia dock");
+    await user.click(screen.getByRole("button", { name: "Triage messages" }));
+
+    const retryBtn = await screen.findByRole("button", { name: "Retry report m1 with AI" });
+    await user.click(retryBtn);
+
+    await waitFor(() => {
+      expect(screen.getByText("AI still busy, try again in a minute")).toBeTruthy();
+    });
+
+    await user.click(screen.getByRole("button", { name: "Retry report m1 with AI" }));
+
+    await waitFor(() => {
+      expect(screen.getByText("AI · extractor.v1")).toBeTruthy();
+    });
+    expect(screen.getAllByText("Haldia dock").length).toBeGreaterThanOrEqual(1);
+    expect(screen.queryByRole("button", { name: "Retry report m1 with AI" })).toBeNull();
   });
 });

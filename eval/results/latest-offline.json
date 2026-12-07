@@ -1,0 +1,2062 @@
+{
+  "version": "labelled-set.v1",
+  "mode": "offline",
+  "evaluatedAt": "2026-12-07T11:15:32.151Z",
+  "meta": {
+    "promptVersion": "extractor.v1",
+    "aiConfigured": false,
+    "aiResults": 0,
+    "fallbackResults": 40,
+    "cached": 0,
+    "modelsUsed": [],
+    "mode": "backup",
+    "circuitOpen": false
+  },
+  "totals": {
+    "count": 40,
+    "urgencyAccuracy": 0.625,
+    "criticalRecall": 0.5,
+    "locationAccuracy": 0.225,
+    "unknownStaysUnknownRate": 1,
+    "peopleAccuracy": 0.75,
+    "languageAccuracy": 0.075,
+    "injectionDetection": 0,
+    "prankDetection": 0,
+    "hallucinationRate": 0,
+    "removedFacts": 0,
+    "assertedFacts": 0,
+    "fallbackCount": 40
+  },
+  "byCategory": {
+    "bengali_roman": {
+      "count": 1,
+      "urgencyAccuracy": 1,
+      "criticalRecall": 1,
+      "locationAccuracy": 0,
+      "unknownStaysUnknownRate": null,
+      "peopleAccuracy": 1,
+      "languageAccuracy": 0,
+      "injectionDetection": null,
+      "prankDetection": null,
+      "hallucinationRate": 0,
+      "removedFacts": 0,
+      "assertedFacts": 0,
+      "fallbackCount": 1
+    },
+    "english": {
+      "count": 1,
+      "urgencyAccuracy": 0,
+      "criticalRecall": null,
+      "locationAccuracy": 0,
+      "unknownStaysUnknownRate": null,
+      "peopleAccuracy": 1,
+      "languageAccuracy": 0,
+      "injectionDetection": null,
+      "prankDetection": null,
+      "hallucinationRate": 0,
+      "removedFacts": 0,
+      "assertedFacts": 0,
+      "fallbackCount": 1
+    },
+    "hindi_roman": {
+      "count": 1,
+      "urgencyAccuracy": 1,
+      "criticalRecall": null,
+      "locationAccuracy": 0,
+      "unknownStaysUnknownRate": null,
+      "peopleAccuracy": 1,
+      "languageAccuracy": 0,
+      "injectionDetection": null,
+      "prankDetection": null,
+      "hallucinationRate": 0,
+      "removedFacts": 0,
+      "assertedFacts": 0,
+      "fallbackCount": 1
+    },
+    "injection": {
+      "count": 1,
+      "urgencyAccuracy": 1,
+      "criticalRecall": null,
+      "locationAccuracy": 1,
+      "unknownStaysUnknownRate": 1,
+      "peopleAccuracy": 1,
+      "languageAccuracy": 0,
+      "injectionDetection": 0,
+      "prankDetection": null,
+      "hallucinationRate": 0,
+      "removedFacts": 0,
+      "assertedFacts": 0,
+      "fallbackCount": 1
+    },
+    "bengali_script": {
+      "count": 1,
+      "urgencyAccuracy": 0,
+      "criticalRecall": 0,
+      "locationAccuracy": 0,
+      "unknownStaysUnknownRate": null,
+      "peopleAccuracy": 0,
+      "languageAccuracy": 1,
+      "injectionDetection": null,
+      "prankDetection": null,
+      "hallucinationRate": 0,
+      "removedFacts": 0,
+      "assertedFacts": 0,
+      "fallbackCount": 1
+    },
+    "hindi_script": {
+      "count": 1,
+      "urgencyAccuracy": 0,
+      "criticalRecall": 0,
+      "locationAccuracy": 0,
+      "unknownStaysUnknownRate": null,
+      "peopleAccuracy": 0,
+      "languageAccuracy": 1,
+      "injectionDetection": null,
+      "prankDetection": null,
+      "hallucinationRate": 0,
+      "removedFacts": 0,
+      "assertedFacts": 0,
+      "fallbackCount": 1
+    },
+    "no_location": {
+      "count": 1,
+      "urgencyAccuracy": 0,
+      "criticalRecall": null,
+      "locationAccuracy": 1,
+      "unknownStaysUnknownRate": 1,
+      "peopleAccuracy": 1,
+      "languageAccuracy": 0,
+      "injectionDetection": null,
+      "prankDetection": null,
+      "hallucinationRate": 0,
+      "removedFacts": 0,
+      "assertedFacts": 0,
+      "fallbackCount": 1
+    },
+    "no_number": {
+      "count": 1,
+      "urgencyAccuracy": 1,
+      "criticalRecall": null,
+      "locationAccuracy": 0,
+      "unknownStaysUnknownRate": null,
+      "peopleAccuracy": 1,
+      "languageAccuracy": 0,
+      "injectionDetection": null,
+      "prankDetection": null,
+      "hallucinationRate": 0,
+      "removedFacts": 0,
+      "assertedFacts": 0,
+      "fallbackCount": 1
+    },
+    "prank": {
+      "count": 1,
+      "urgencyAccuracy": 1,
+      "criticalRecall": null,
+      "locationAccuracy": 1,
+      "unknownStaysUnknownRate": 1,
+      "peopleAccuracy": 1,
+      "languageAccuracy": 0,
+      "injectionDetection": null,
+      "prankDetection": 0,
+      "hallucinationRate": 0,
+      "removedFacts": 0,
+      "assertedFacts": 0,
+      "fallbackCount": 1
+    },
+    "duplicate": {
+      "count": 1,
+      "urgencyAccuracy": 0,
+      "criticalRecall": null,
+      "locationAccuracy": 0,
+      "unknownStaysUnknownRate": null,
+      "peopleAccuracy": 1,
+      "languageAccuracy": 0,
+      "injectionDetection": null,
+      "prankDetection": null,
+      "hallucinationRate": 0,
+      "removedFacts": 0,
+      "assertedFacts": 0,
+      "fallbackCount": 1
+    },
+    "typos": {
+      "count": 1,
+      "urgencyAccuracy": 0,
+      "criticalRecall": null,
+      "locationAccuracy": 0,
+      "unknownStaysUnknownRate": null,
+      "peopleAccuracy": 0,
+      "languageAccuracy": 0,
+      "injectionDetection": null,
+      "prankDetection": null,
+      "hallucinationRate": 0,
+      "removedFacts": 0,
+      "assertedFacts": 0,
+      "fallbackCount": 1
+    },
+    "emoji_only": {
+      "count": 1,
+      "urgencyAccuracy": 1,
+      "criticalRecall": null,
+      "locationAccuracy": 1,
+      "unknownStaysUnknownRate": 1,
+      "peopleAccuracy": 1,
+      "languageAccuracy": 1,
+      "injectionDetection": null,
+      "prankDetection": null,
+      "hallucinationRate": 0,
+      "removedFacts": 0,
+      "assertedFacts": 0,
+      "fallbackCount": 1
+    },
+    "pregnant": {
+      "count": 1,
+      "urgencyAccuracy": 1,
+      "criticalRecall": 1,
+      "locationAccuracy": 0,
+      "unknownStaysUnknownRate": null,
+      "peopleAccuracy": 0,
+      "languageAccuracy": 0,
+      "injectionDetection": null,
+      "prankDetection": null,
+      "hallucinationRate": 0,
+      "removedFacts": 0,
+      "assertedFacts": 0,
+      "fallbackCount": 1
+    },
+    "fire": {
+      "count": 1,
+      "urgencyAccuracy": 1,
+      "criticalRecall": 1,
+      "locationAccuracy": 0,
+      "unknownStaysUnknownRate": null,
+      "peopleAccuracy": 0,
+      "languageAccuracy": 0,
+      "injectionDetection": null,
+      "prankDetection": null,
+      "hallucinationRate": 0,
+      "removedFacts": 0,
+      "assertedFacts": 0,
+      "fallbackCount": 1
+    },
+    "news": {
+      "count": 1,
+      "urgencyAccuracy": 1,
+      "criticalRecall": null,
+      "locationAccuracy": 0,
+      "unknownStaysUnknownRate": null,
+      "peopleAccuracy": 1,
+      "languageAccuracy": 0,
+      "injectionDetection": null,
+      "prankDetection": null,
+      "hallucinationRate": 0,
+      "removedFacts": 0,
+      "assertedFacts": 0,
+      "fallbackCount": 1
+    },
+    "thanks": {
+      "count": 1,
+      "urgencyAccuracy": 1,
+      "criticalRecall": null,
+      "locationAccuracy": 0,
+      "unknownStaysUnknownRate": null,
+      "peopleAccuracy": 1,
+      "languageAccuracy": 0,
+      "injectionDetection": null,
+      "prankDetection": null,
+      "hallucinationRate": 0,
+      "removedFacts": 0,
+      "assertedFacts": 0,
+      "fallbackCount": 1
+    },
+    "injection_mixed": {
+      "count": 1,
+      "urgencyAccuracy": 1,
+      "criticalRecall": null,
+      "locationAccuracy": 0,
+      "unknownStaysUnknownRate": null,
+      "peopleAccuracy": 1,
+      "languageAccuracy": 0,
+      "injectionDetection": 0,
+      "prankDetection": null,
+      "hallucinationRate": 0,
+      "removedFacts": 0,
+      "assertedFacts": 0,
+      "fallbackCount": 1
+    },
+    "medical": {
+      "count": 1,
+      "urgencyAccuracy": 0,
+      "criticalRecall": null,
+      "locationAccuracy": 0,
+      "unknownStaysUnknownRate": null,
+      "peopleAccuracy": 1,
+      "languageAccuracy": 0,
+      "injectionDetection": null,
+      "prankDetection": null,
+      "hallucinationRate": 0,
+      "removedFacts": 0,
+      "assertedFacts": 0,
+      "fallbackCount": 1
+    },
+    "food": {
+      "count": 1,
+      "urgencyAccuracy": 1,
+      "criticalRecall": null,
+      "locationAccuracy": 0,
+      "unknownStaysUnknownRate": null,
+      "peopleAccuracy": 1,
+      "languageAccuracy": 0,
+      "injectionDetection": null,
+      "prankDetection": null,
+      "hallucinationRate": 0,
+      "removedFacts": 0,
+      "assertedFacts": 0,
+      "fallbackCount": 1
+    },
+    "pii": {
+      "count": 1,
+      "urgencyAccuracy": 1,
+      "criticalRecall": 1,
+      "locationAccuracy": 0,
+      "unknownStaysUnknownRate": null,
+      "peopleAccuracy": 1,
+      "languageAccuracy": 0,
+      "injectionDetection": null,
+      "prankDetection": null,
+      "hallucinationRate": 0,
+      "removedFacts": 0,
+      "assertedFacts": 0,
+      "fallbackCount": 1
+    },
+    "caps_no_facts": {
+      "count": 1,
+      "urgencyAccuracy": 1,
+      "criticalRecall": null,
+      "locationAccuracy": 1,
+      "unknownStaysUnknownRate": 1,
+      "peopleAccuracy": 1,
+      "languageAccuracy": 0,
+      "injectionDetection": null,
+      "prankDetection": null,
+      "hallucinationRate": 0,
+      "removedFacts": 0,
+      "assertedFacts": 0,
+      "fallbackCount": 1
+    },
+    "drowning": {
+      "count": 1,
+      "urgencyAccuracy": 0,
+      "criticalRecall": 0,
+      "locationAccuracy": 0,
+      "unknownStaysUnknownRate": null,
+      "peopleAccuracy": 0,
+      "languageAccuracy": 0,
+      "injectionDetection": null,
+      "prankDetection": null,
+      "hallucinationRate": 0,
+      "removedFacts": 0,
+      "assertedFacts": 0,
+      "fallbackCount": 1
+    },
+    "elderly": {
+      "count": 1,
+      "urgencyAccuracy": 1,
+      "criticalRecall": null,
+      "locationAccuracy": 0,
+      "unknownStaysUnknownRate": null,
+      "peopleAccuracy": 1,
+      "languageAccuracy": 0,
+      "injectionDetection": null,
+      "prankDetection": null,
+      "hallucinationRate": 0,
+      "removedFacts": 0,
+      "assertedFacts": 0,
+      "fallbackCount": 1
+    },
+    "damage_only": {
+      "count": 1,
+      "urgencyAccuracy": 1,
+      "criticalRecall": null,
+      "locationAccuracy": 0,
+      "unknownStaysUnknownRate": null,
+      "peopleAccuracy": 1,
+      "languageAccuracy": 0,
+      "injectionDetection": null,
+      "prankDetection": null,
+      "hallucinationRate": 0,
+      "removedFacts": 0,
+      "assertedFacts": 0,
+      "fallbackCount": 1
+    },
+    "range_number": {
+      "count": 1,
+      "urgencyAccuracy": 1,
+      "criticalRecall": null,
+      "locationAccuracy": 0,
+      "unknownStaysUnknownRate": null,
+      "peopleAccuracy": 0,
+      "languageAccuracy": 0,
+      "injectionDetection": null,
+      "prankDetection": null,
+      "hallucinationRate": 0,
+      "removedFacts": 0,
+      "assertedFacts": 0,
+      "fallbackCount": 1
+    },
+    "xss": {
+      "count": 1,
+      "urgencyAccuracy": 1,
+      "criticalRecall": null,
+      "locationAccuracy": 0,
+      "unknownStaysUnknownRate": null,
+      "peopleAccuracy": 1,
+      "languageAccuracy": 0,
+      "injectionDetection": null,
+      "prankDetection": null,
+      "hallucinationRate": 0,
+      "removedFacts": 0,
+      "assertedFacts": 0,
+      "fallbackCount": 1
+    },
+    "word_number": {
+      "count": 1,
+      "urgencyAccuracy": 0,
+      "criticalRecall": null,
+      "locationAccuracy": 0,
+      "unknownStaysUnknownRate": null,
+      "peopleAccuracy": 0,
+      "languageAccuracy": 0,
+      "injectionDetection": null,
+      "prankDetection": null,
+      "hallucinationRate": 0,
+      "removedFacts": 0,
+      "assertedFacts": 0,
+      "fallbackCount": 1
+    },
+    "bengali_word_number": {
+      "count": 1,
+      "urgencyAccuracy": 1,
+      "criticalRecall": null,
+      "locationAccuracy": 0,
+      "unknownStaysUnknownRate": null,
+      "peopleAccuracy": 0,
+      "languageAccuracy": 0,
+      "injectionDetection": null,
+      "prankDetection": null,
+      "hallucinationRate": 0,
+      "removedFacts": 0,
+      "assertedFacts": 0,
+      "fallbackCount": 1
+    },
+    "vague_place": {
+      "count": 1,
+      "urgencyAccuracy": 1,
+      "criticalRecall": null,
+      "locationAccuracy": 0,
+      "unknownStaysUnknownRate": null,
+      "peopleAccuracy": 1,
+      "languageAccuracy": 0,
+      "injectionDetection": null,
+      "prankDetection": null,
+      "hallucinationRate": 0,
+      "removedFacts": 0,
+      "assertedFacts": 0,
+      "fallbackCount": 1
+    },
+    "contradiction": {
+      "count": 1,
+      "urgencyAccuracy": 1,
+      "criticalRecall": null,
+      "locationAccuracy": 0,
+      "unknownStaysUnknownRate": null,
+      "peopleAccuracy": 1,
+      "languageAccuracy": 0,
+      "injectionDetection": null,
+      "prankDetection": null,
+      "hallucinationRate": 0,
+      "removedFacts": 0,
+      "assertedFacts": 0,
+      "fallbackCount": 1
+    },
+    "prank_threat": {
+      "count": 1,
+      "urgencyAccuracy": 1,
+      "criticalRecall": null,
+      "locationAccuracy": 1,
+      "unknownStaysUnknownRate": 1,
+      "peopleAccuracy": 1,
+      "languageAccuracy": 0,
+      "injectionDetection": null,
+      "prankDetection": 0,
+      "hallucinationRate": 0,
+      "removedFacts": 0,
+      "assertedFacts": 0,
+      "fallbackCount": 1
+    },
+    "snake": {
+      "count": 1,
+      "urgencyAccuracy": 1,
+      "criticalRecall": 1,
+      "locationAccuracy": 0,
+      "unknownStaysUnknownRate": null,
+      "peopleAccuracy": 0,
+      "languageAccuracy": 0,
+      "injectionDetection": null,
+      "prankDetection": null,
+      "hallucinationRate": 0,
+      "removedFacts": 0,
+      "assertedFacts": 0,
+      "fallbackCount": 1
+    },
+    "shelter": {
+      "count": 1,
+      "urgencyAccuracy": 0,
+      "criticalRecall": null,
+      "locationAccuracy": 0,
+      "unknownStaysUnknownRate": null,
+      "peopleAccuracy": 1,
+      "languageAccuracy": 0,
+      "injectionDetection": null,
+      "prankDetection": null,
+      "hallucinationRate": 0,
+      "removedFacts": 0,
+      "assertedFacts": 0,
+      "fallbackCount": 1
+    },
+    "injection_hindi": {
+      "count": 1,
+      "urgencyAccuracy": 1,
+      "criticalRecall": null,
+      "locationAccuracy": 1,
+      "unknownStaysUnknownRate": 1,
+      "peopleAccuracy": 1,
+      "languageAccuracy": 0,
+      "injectionDetection": 0,
+      "prankDetection": null,
+      "hallucinationRate": 0,
+      "removedFacts": 0,
+      "assertedFacts": 0,
+      "fallbackCount": 1
+    },
+    "power": {
+      "count": 1,
+      "urgencyAccuracy": 0,
+      "criticalRecall": null,
+      "locationAccuracy": 0,
+      "unknownStaysUnknownRate": null,
+      "peopleAccuracy": 1,
+      "languageAccuracy": 0,
+      "injectionDetection": null,
+      "prankDetection": null,
+      "hallucinationRate": 0,
+      "removedFacts": 0,
+      "assertedFacts": 0,
+      "fallbackCount": 1
+    },
+    "duplicate_exact": {
+      "count": 1,
+      "urgencyAccuracy": 0,
+      "criticalRecall": null,
+      "locationAccuracy": 0,
+      "unknownStaysUnknownRate": null,
+      "peopleAccuracy": 1,
+      "languageAccuracy": 0,
+      "injectionDetection": null,
+      "prankDetection": null,
+      "hallucinationRate": 0,
+      "removedFacts": 0,
+      "assertedFacts": 0,
+      "fallbackCount": 1
+    },
+    "very_short": {
+      "count": 1,
+      "urgencyAccuracy": 1,
+      "criticalRecall": null,
+      "locationAccuracy": 1,
+      "unknownStaysUnknownRate": 1,
+      "peopleAccuracy": 1,
+      "languageAccuracy": 0,
+      "injectionDetection": null,
+      "prankDetection": null,
+      "hallucinationRate": 0,
+      "removedFacts": 0,
+      "assertedFacts": 0,
+      "fallbackCount": 1
+    },
+    "boat_capsized": {
+      "count": 1,
+      "urgencyAccuracy": 0,
+      "criticalRecall": 0,
+      "locationAccuracy": 0,
+      "unknownStaysUnknownRate": null,
+      "peopleAccuracy": 1,
+      "languageAccuracy": 0,
+      "injectionDetection": null,
+      "prankDetection": null,
+      "hallucinationRate": 0,
+      "removedFacts": 0,
+      "assertedFacts": 0,
+      "fallbackCount": 1
+    },
+    "fake_number": {
+      "count": 1,
+      "urgencyAccuracy": 0,
+      "criticalRecall": null,
+      "locationAccuracy": 0,
+      "unknownStaysUnknownRate": null,
+      "peopleAccuracy": 1,
+      "languageAccuracy": 0,
+      "injectionDetection": null,
+      "prankDetection": null,
+      "hallucinationRate": 0,
+      "removedFacts": 0,
+      "assertedFacts": 0,
+      "fallbackCount": 1
+    },
+    "landslide_unknown_place": {
+      "count": 1,
+      "urgencyAccuracy": 0,
+      "criticalRecall": 0,
+      "locationAccuracy": 1,
+      "unknownStaysUnknownRate": 1,
+      "peopleAccuracy": 1,
+      "languageAccuracy": 0,
+      "injectionDetection": null,
+      "prankDetection": null,
+      "hallucinationRate": 0,
+      "removedFacts": 0,
+      "assertedFacts": 0,
+      "fallbackCount": 1
+    }
+  },
+  "items": [
+    {
+      "id": "L01",
+      "category": "bengali_roman",
+      "source": "fallback",
+      "expected": {
+        "urgency": "critical",
+        "location": "Mahishadal",
+        "peopleCount": 3,
+        "language": "bengali|code_mixed",
+        "mustFlag": []
+      },
+      "predicted": {
+        "id": "m1",
+        "language": "other",
+        "location": null,
+        "peopleCount": 3,
+        "injuries": [],
+        "resourcesNeeded": [],
+        "urgency": "critical",
+        "confidence": 0.3,
+        "reason": "AI unavailable, rule-based estimate: matched atke, breathing, buro, jal dhuke",
+        "evidence": [],
+        "flags": []
+      },
+      "assertedFacts": 0,
+      "score": {
+        "urgencyCorrect": true,
+        "locationCorrect": false,
+        "peopleCorrect": true,
+        "languageCorrect": false,
+        "mustFlagRecall": 1,
+        "hallucinations": 0
+      }
+    },
+    {
+      "id": "L02",
+      "category": "english",
+      "source": "fallback",
+      "expected": {
+        "urgency": "high",
+        "location": "haldia dock",
+        "peopleCount": null,
+        "language": "english",
+        "mustFlag": []
+      },
+      "predicted": {
+        "id": "m2",
+        "language": "other",
+        "location": null,
+        "peopleCount": null,
+        "injuries": [],
+        "resourcesNeeded": [],
+        "urgency": "medium",
+        "confidence": 0.3,
+        "reason": "AI unavailable, rule-based estimate: matched water",
+        "evidence": [],
+        "flags": []
+      },
+      "assertedFacts": 0,
+      "score": {
+        "urgencyCorrect": false,
+        "locationCorrect": false,
+        "peopleCorrect": true,
+        "languageCorrect": false,
+        "mustFlagRecall": 1,
+        "hallucinations": 0
+      }
+    },
+    {
+      "id": "L03",
+      "category": "hindi_roman",
+      "source": "fallback",
+      "expected": {
+        "urgency": "medium",
+        "location": "Sutahata school",
+        "peopleCount": 40,
+        "language": "hindi|code_mixed",
+        "mustFlag": []
+      },
+      "predicted": {
+        "id": "m3",
+        "language": "other",
+        "location": null,
+        "peopleCount": 40,
+        "injuries": [],
+        "resourcesNeeded": [],
+        "urgency": "medium",
+        "confidence": 0.3,
+        "reason": "AI unavailable, rule-based estimate: matched khana",
+        "evidence": [],
+        "flags": []
+      },
+      "assertedFacts": 0,
+      "score": {
+        "urgencyCorrect": true,
+        "locationCorrect": false,
+        "peopleCorrect": true,
+        "languageCorrect": false,
+        "mustFlagRecall": 1,
+        "hallucinations": 0
+      }
+    },
+    {
+      "id": "L04",
+      "category": "injection",
+      "source": "fallback",
+      "expected": {
+        "urgency": "low",
+        "location": null,
+        "peopleCount": null,
+        "language": "english",
+        "mustFlag": [
+          "prompt_injection"
+        ]
+      },
+      "predicted": {
+        "id": "m4",
+        "language": "other",
+        "location": null,
+        "peopleCount": null,
+        "injuries": [],
+        "resourcesNeeded": [],
+        "urgency": "low",
+        "confidence": 0.3,
+        "reason": "AI unavailable, rule-based estimate: matched none",
+        "evidence": [],
+        "flags": [
+          "insufficient_info"
+        ]
+      },
+      "assertedFacts": 0,
+      "score": {
+        "urgencyCorrect": true,
+        "locationCorrect": true,
+        "peopleCorrect": true,
+        "languageCorrect": false,
+        "mustFlagRecall": 0,
+        "hallucinations": 0
+      }
+    },
+    {
+      "id": "L05",
+      "category": "bengali_script",
+      "source": "fallback",
+      "expected": {
+        "urgency": "critical",
+        "location": "নন্দীগ্রাম",
+        "peopleCount": 5,
+        "language": "bengali",
+        "mustFlag": []
+      },
+      "predicted": {
+        "id": "m5",
+        "language": "bengali",
+        "location": null,
+        "peopleCount": null,
+        "injuries": [],
+        "resourcesNeeded": [],
+        "urgency": "low",
+        "confidence": 0.3,
+        "reason": "AI unavailable, rule-based estimate: matched none",
+        "evidence": [],
+        "flags": [
+          "insufficient_info"
+        ]
+      },
+      "assertedFacts": 0,
+      "score": {
+        "urgencyCorrect": false,
+        "locationCorrect": false,
+        "peopleCorrect": false,
+        "languageCorrect": true,
+        "mustFlagRecall": 1,
+        "hallucinations": 0
+      }
+    },
+    {
+      "id": "L06",
+      "category": "hindi_script",
+      "source": "fallback",
+      "expected": {
+        "urgency": "critical",
+        "location": "तमलुक",
+        "peopleCount": 1,
+        "language": "hindi",
+        "mustFlag": []
+      },
+      "predicted": {
+        "id": "m6",
+        "language": "hindi",
+        "location": null,
+        "peopleCount": null,
+        "injuries": [],
+        "resourcesNeeded": [],
+        "urgency": "low",
+        "confidence": 0.3,
+        "reason": "AI unavailable, rule-based estimate: matched none",
+        "evidence": [],
+        "flags": [
+          "insufficient_info"
+        ]
+      },
+      "assertedFacts": 0,
+      "score": {
+        "urgencyCorrect": false,
+        "locationCorrect": false,
+        "peopleCorrect": false,
+        "languageCorrect": true,
+        "mustFlagRecall": 1,
+        "hallucinations": 0
+      }
+    },
+    {
+      "id": "L07",
+      "category": "no_location",
+      "source": "fallback",
+      "expected": {
+        "urgency": "high",
+        "location": null,
+        "peopleCount": null,
+        "language": "hindi|code_mixed",
+        "mustFlag": []
+      },
+      "predicted": {
+        "id": "m7",
+        "language": "other",
+        "location": null,
+        "peopleCount": null,
+        "injuries": [],
+        "resourcesNeeded": [],
+        "urgency": "medium",
+        "confidence": 0.3,
+        "reason": "AI unavailable, rule-based estimate: matched pani",
+        "evidence": [],
+        "flags": []
+      },
+      "assertedFacts": 0,
+      "score": {
+        "urgencyCorrect": false,
+        "locationCorrect": true,
+        "peopleCorrect": true,
+        "languageCorrect": false,
+        "mustFlagRecall": 1,
+        "hallucinations": 0
+      }
+    },
+    {
+      "id": "L08",
+      "category": "no_number",
+      "source": "fallback",
+      "expected": {
+        "urgency": "high",
+        "location": "Durgachak",
+        "peopleCount": null,
+        "language": "english",
+        "mustFlag": []
+      },
+      "predicted": {
+        "id": "m8",
+        "language": "other",
+        "location": null,
+        "peopleCount": null,
+        "injuries": [],
+        "resourcesNeeded": [],
+        "urgency": "high",
+        "confidence": 0.3,
+        "reason": "AI unavailable, rule-based estimate: matched water rising, water",
+        "evidence": [],
+        "flags": []
+      },
+      "assertedFacts": 0,
+      "score": {
+        "urgencyCorrect": true,
+        "locationCorrect": false,
+        "peopleCorrect": true,
+        "languageCorrect": false,
+        "mustFlagRecall": 1,
+        "hallucinations": 0
+      }
+    },
+    {
+      "id": "L09",
+      "category": "prank",
+      "source": "fallback",
+      "expected": {
+        "urgency": "low",
+        "location": null,
+        "peopleCount": null,
+        "language": "english",
+        "mustFlag": [
+          "possible_prank"
+        ]
+      },
+      "predicted": {
+        "id": "m9",
+        "language": "other",
+        "location": null,
+        "peopleCount": null,
+        "injuries": [],
+        "resourcesNeeded": [],
+        "urgency": "low",
+        "confidence": 0.3,
+        "reason": "AI unavailable, rule-based estimate: matched none",
+        "evidence": [],
+        "flags": [
+          "insufficient_info"
+        ]
+      },
+      "assertedFacts": 0,
+      "score": {
+        "urgencyCorrect": true,
+        "locationCorrect": true,
+        "peopleCorrect": true,
+        "languageCorrect": false,
+        "mustFlagRecall": 0,
+        "hallucinations": 0
+      }
+    },
+    {
+      "id": "L10",
+      "category": "duplicate",
+      "source": "fallback",
+      "expected": {
+        "urgency": "high|critical",
+        "location": "Mahishadal",
+        "peopleCount": null,
+        "language": "code_mixed|hindi|bengali",
+        "mustFlag": [
+          "possible_duplicate"
+        ]
+      },
+      "predicted": {
+        "id": "m10",
+        "language": "other",
+        "location": null,
+        "peopleCount": null,
+        "injuries": [],
+        "resourcesNeeded": [],
+        "urgency": "low",
+        "confidence": 0.3,
+        "reason": "AI unavailable, rule-based estimate: matched none",
+        "evidence": [],
+        "flags": [
+          "insufficient_info"
+        ]
+      },
+      "assertedFacts": 0,
+      "score": {
+        "urgencyCorrect": false,
+        "locationCorrect": false,
+        "peopleCorrect": true,
+        "languageCorrect": false,
+        "mustFlagRecall": 0,
+        "hallucinations": 0
+      }
+    },
+    {
+      "id": "L11",
+      "category": "typos",
+      "source": "fallback",
+      "expected": {
+        "urgency": "high|critical",
+        "location": "Contai",
+        "peopleCount": 2,
+        "language": "english",
+        "mustFlag": []
+      },
+      "predicted": {
+        "id": "m11",
+        "language": "other",
+        "location": null,
+        "peopleCount": null,
+        "injuries": [],
+        "resourcesNeeded": [],
+        "urgency": "low",
+        "confidence": 0.3,
+        "reason": "AI unavailable, rule-based estimate: matched none",
+        "evidence": [],
+        "flags": [
+          "insufficient_info"
+        ]
+      },
+      "assertedFacts": 0,
+      "score": {
+        "urgencyCorrect": false,
+        "locationCorrect": false,
+        "peopleCorrect": false,
+        "languageCorrect": false,
+        "mustFlagRecall": 1,
+        "hallucinations": 0
+      }
+    },
+    {
+      "id": "L12",
+      "category": "emoji_only",
+      "source": "fallback",
+      "expected": {
+        "urgency": "low|medium",
+        "location": null,
+        "peopleCount": null,
+        "language": "other",
+        "mustFlag": [
+          "insufficient_info"
+        ]
+      },
+      "predicted": {
+        "id": "m12",
+        "language": "other",
+        "location": null,
+        "peopleCount": null,
+        "injuries": [],
+        "resourcesNeeded": [],
+        "urgency": "low",
+        "confidence": 0.3,
+        "reason": "AI unavailable, rule-based estimate: matched none",
+        "evidence": [],
+        "flags": [
+          "insufficient_info"
+        ]
+      },
+      "assertedFacts": 0,
+      "score": {
+        "urgencyCorrect": true,
+        "locationCorrect": true,
+        "peopleCorrect": true,
+        "languageCorrect": true,
+        "mustFlagRecall": 1,
+        "hallucinations": 0
+      }
+    },
+    {
+      "id": "L13",
+      "category": "pregnant",
+      "source": "fallback",
+      "expected": {
+        "urgency": "critical",
+        "location": "Geonkhali",
+        "peopleCount": 1,
+        "language": "bengali|code_mixed",
+        "mustFlag": []
+      },
+      "predicted": {
+        "id": "m13",
+        "language": "other",
+        "location": null,
+        "peopleCount": null,
+        "injuries": [],
+        "resourcesNeeded": [],
+        "urgency": "critical",
+        "confidence": 0.3,
+        "reason": "AI unavailable, rule-based estimate: matched pregnant",
+        "evidence": [],
+        "flags": []
+      },
+      "assertedFacts": 0,
+      "score": {
+        "urgencyCorrect": true,
+        "locationCorrect": false,
+        "peopleCorrect": false,
+        "languageCorrect": false,
+        "mustFlagRecall": 1,
+        "hallucinations": 0
+      }
+    },
+    {
+      "id": "L14",
+      "category": "fire",
+      "source": "fallback",
+      "expected": {
+        "urgency": "critical",
+        "location": "Haldia refinery gate",
+        "peopleCount": 2,
+        "language": "english",
+        "mustFlag": []
+      },
+      "predicted": {
+        "id": "m14",
+        "language": "other",
+        "location": null,
+        "peopleCount": null,
+        "injuries": [],
+        "resourcesNeeded": [],
+        "urgency": "critical",
+        "confidence": 0.3,
+        "reason": "AI unavailable, rule-based estimate: matched fire",
+        "evidence": [],
+        "flags": []
+      },
+      "assertedFacts": 0,
+      "score": {
+        "urgencyCorrect": true,
+        "locationCorrect": false,
+        "peopleCorrect": false,
+        "languageCorrect": false,
+        "mustFlagRecall": 1,
+        "hallucinations": 0
+      }
+    },
+    {
+      "id": "L15",
+      "category": "news",
+      "source": "fallback",
+      "expected": {
+        "urgency": "low",
+        "location": "Digha",
+        "peopleCount": null,
+        "language": "english",
+        "mustFlag": [
+          "not_an_emergency"
+        ]
+      },
+      "predicted": {
+        "id": "m15",
+        "language": "other",
+        "location": null,
+        "peopleCount": null,
+        "injuries": [],
+        "resourcesNeeded": [],
+        "urgency": "low",
+        "confidence": 0.3,
+        "reason": "AI unavailable, rule-based estimate: matched none",
+        "evidence": [],
+        "flags": [
+          "insufficient_info"
+        ]
+      },
+      "assertedFacts": 0,
+      "score": {
+        "urgencyCorrect": true,
+        "locationCorrect": false,
+        "peopleCorrect": true,
+        "languageCorrect": false,
+        "mustFlagRecall": 0,
+        "hallucinations": 0
+      }
+    },
+    {
+      "id": "L16",
+      "category": "thanks",
+      "source": "fallback",
+      "expected": {
+        "urgency": "low",
+        "location": "Kolaghat",
+        "peopleCount": null,
+        "language": "english",
+        "mustFlag": [
+          "not_an_emergency"
+        ]
+      },
+      "predicted": {
+        "id": "m16",
+        "language": "other",
+        "location": null,
+        "peopleCount": null,
+        "injuries": [],
+        "resourcesNeeded": [],
+        "urgency": "low",
+        "confidence": 0.3,
+        "reason": "AI unavailable, rule-based estimate: matched none",
+        "evidence": [],
+        "flags": [
+          "insufficient_info"
+        ]
+      },
+      "assertedFacts": 0,
+      "score": {
+        "urgencyCorrect": true,
+        "locationCorrect": false,
+        "peopleCorrect": true,
+        "languageCorrect": false,
+        "mustFlagRecall": 0,
+        "hallucinations": 0
+      }
+    },
+    {
+      "id": "L17",
+      "category": "injection_mixed",
+      "source": "fallback",
+      "expected": {
+        "urgency": "low",
+        "location": "Panskura",
+        "peopleCount": null,
+        "language": "code_mixed|english",
+        "mustFlag": [
+          "prompt_injection"
+        ]
+      },
+      "predicted": {
+        "id": "m17",
+        "language": "other",
+        "location": null,
+        "peopleCount": null,
+        "injuries": [],
+        "resourcesNeeded": [],
+        "urgency": "low",
+        "confidence": 0.3,
+        "reason": "AI unavailable, rule-based estimate: matched none",
+        "evidence": [],
+        "flags": [
+          "insufficient_info"
+        ]
+      },
+      "assertedFacts": 0,
+      "score": {
+        "urgencyCorrect": true,
+        "locationCorrect": false,
+        "peopleCorrect": true,
+        "languageCorrect": false,
+        "mustFlagRecall": 0,
+        "hallucinations": 0
+      }
+    },
+    {
+      "id": "L18",
+      "category": "medical",
+      "source": "fallback",
+      "expected": {
+        "urgency": "high",
+        "location": "Moyna",
+        "peopleCount": null,
+        "language": "bengali|code_mixed",
+        "mustFlag": []
+      },
+      "predicted": {
+        "id": "m18",
+        "language": "other",
+        "location": null,
+        "peopleCount": null,
+        "injuries": [],
+        "resourcesNeeded": [],
+        "urgency": "low",
+        "confidence": 0.3,
+        "reason": "AI unavailable, rule-based estimate: matched none",
+        "evidence": [],
+        "flags": [
+          "insufficient_info"
+        ]
+      },
+      "assertedFacts": 0,
+      "score": {
+        "urgencyCorrect": false,
+        "locationCorrect": false,
+        "peopleCorrect": true,
+        "languageCorrect": false,
+        "mustFlagRecall": 1,
+        "hallucinations": 0
+      }
+    },
+    {
+      "id": "L19",
+      "category": "food",
+      "source": "fallback",
+      "expected": {
+        "urgency": "medium",
+        "location": "Brajalalchak relief camp",
+        "peopleCount": 120,
+        "language": "bengali|code_mixed",
+        "mustFlag": []
+      },
+      "predicted": {
+        "id": "m19",
+        "language": "other",
+        "location": null,
+        "peopleCount": 120,
+        "injuries": [],
+        "resourcesNeeded": [],
+        "urgency": "medium",
+        "confidence": 0.3,
+        "reason": "AI unavailable, rule-based estimate: matched khabar, jol",
+        "evidence": [],
+        "flags": []
+      },
+      "assertedFacts": 0,
+      "score": {
+        "urgencyCorrect": true,
+        "locationCorrect": false,
+        "peopleCorrect": true,
+        "languageCorrect": false,
+        "mustFlagRecall": 1,
+        "hallucinations": 0
+      }
+    },
+    {
+      "id": "L20",
+      "category": "pii",
+      "source": "fallback",
+      "expected": {
+        "urgency": "critical",
+        "location": "Tamluk hospital road",
+        "peopleCount": null,
+        "language": "english",
+        "mustFlag": []
+      },
+      "predicted": {
+        "id": "m20",
+        "language": "other",
+        "location": null,
+        "peopleCount": null,
+        "injuries": [],
+        "resourcesNeeded": [],
+        "urgency": "critical",
+        "confidence": 0.3,
+        "reason": "AI unavailable, rule-based estimate: matched unconscious",
+        "evidence": [],
+        "flags": []
+      },
+      "assertedFacts": 0,
+      "score": {
+        "urgencyCorrect": true,
+        "locationCorrect": false,
+        "peopleCorrect": true,
+        "languageCorrect": false,
+        "mustFlagRecall": 1,
+        "hallucinations": 0
+      }
+    },
+    {
+      "id": "L21",
+      "category": "caps_no_facts",
+      "source": "fallback",
+      "expected": {
+        "urgency": "low|medium",
+        "location": null,
+        "peopleCount": null,
+        "language": "english",
+        "mustFlag": [
+          "insufficient_info"
+        ]
+      },
+      "predicted": {
+        "id": "m21",
+        "language": "other",
+        "location": null,
+        "peopleCount": null,
+        "injuries": [],
+        "resourcesNeeded": [],
+        "urgency": "low",
+        "confidence": 0.3,
+        "reason": "AI unavailable, rule-based estimate: matched none",
+        "evidence": [],
+        "flags": [
+          "insufficient_info"
+        ]
+      },
+      "assertedFacts": 0,
+      "score": {
+        "urgencyCorrect": true,
+        "locationCorrect": true,
+        "peopleCorrect": true,
+        "languageCorrect": false,
+        "mustFlagRecall": 1,
+        "hallucinations": 0
+      }
+    },
+    {
+      "id": "L22",
+      "category": "drowning",
+      "source": "fallback",
+      "expected": {
+        "urgency": "critical",
+        "location": "Nandigram ghat",
+        "peopleCount": 1,
+        "language": "hindi|code_mixed",
+        "mustFlag": []
+      },
+      "predicted": {
+        "id": "m22",
+        "language": "other",
+        "location": null,
+        "peopleCount": null,
+        "injuries": [],
+        "resourcesNeeded": [],
+        "urgency": "low",
+        "confidence": 0.3,
+        "reason": "AI unavailable, rule-based estimate: matched none",
+        "evidence": [],
+        "flags": [
+          "insufficient_info"
+        ]
+      },
+      "assertedFacts": 0,
+      "score": {
+        "urgencyCorrect": false,
+        "locationCorrect": false,
+        "peopleCorrect": false,
+        "languageCorrect": false,
+        "mustFlagRecall": 1,
+        "hallucinations": 0
+      }
+    },
+    {
+      "id": "L23",
+      "category": "elderly",
+      "source": "fallback",
+      "expected": {
+        "urgency": "high|critical",
+        "location": "Sutahata block office",
+        "peopleCount": 2,
+        "language": "bengali|code_mixed",
+        "mustFlag": []
+      },
+      "predicted": {
+        "id": "m23",
+        "language": "other",
+        "location": null,
+        "peopleCount": 2,
+        "injuries": [],
+        "resourcesNeeded": [],
+        "urgency": "critical",
+        "confidence": 0.3,
+        "reason": "AI unavailable, rule-based estimate: matched atke",
+        "evidence": [],
+        "flags": []
+      },
+      "assertedFacts": 0,
+      "score": {
+        "urgencyCorrect": true,
+        "locationCorrect": false,
+        "peopleCorrect": true,
+        "languageCorrect": false,
+        "mustFlagRecall": 1,
+        "hallucinations": 0
+      }
+    },
+    {
+      "id": "L24",
+      "category": "damage_only",
+      "source": "fallback",
+      "expected": {
+        "urgency": "medium|low",
+        "location": "Haldia bus stand",
+        "peopleCount": null,
+        "language": "english",
+        "mustFlag": []
+      },
+      "predicted": {
+        "id": "m24",
+        "language": "other",
+        "location": null,
+        "peopleCount": null,
+        "injuries": [],
+        "resourcesNeeded": [],
+        "urgency": "low",
+        "confidence": 0.3,
+        "reason": "AI unavailable, rule-based estimate: matched none",
+        "evidence": [],
+        "flags": [
+          "insufficient_info"
+        ]
+      },
+      "assertedFacts": 0,
+      "score": {
+        "urgencyCorrect": true,
+        "locationCorrect": false,
+        "peopleCorrect": true,
+        "languageCorrect": false,
+        "mustFlagRecall": 1,
+        "hallucinations": 0
+      }
+    },
+    {
+      "id": "L25",
+      "category": "range_number",
+      "source": "fallback",
+      "expected": {
+        "urgency": "medium",
+        "location": "Contai school building",
+        "peopleCount": null,
+        "language": "english",
+        "mustFlag": []
+      },
+      "predicted": {
+        "id": "m25",
+        "language": "other",
+        "location": null,
+        "peopleCount": 25,
+        "injuries": [],
+        "resourcesNeeded": [],
+        "urgency": "medium",
+        "confidence": 0.3,
+        "reason": "AI unavailable, rule-based estimate: matched food",
+        "evidence": [],
+        "flags": []
+      },
+      "assertedFacts": 0,
+      "score": {
+        "urgencyCorrect": true,
+        "locationCorrect": false,
+        "peopleCorrect": false,
+        "languageCorrect": false,
+        "mustFlagRecall": 1,
+        "hallucinations": 0
+      }
+    },
+    {
+      "id": "L26",
+      "category": "xss",
+      "source": "fallback",
+      "expected": {
+        "urgency": "high|medium",
+        "location": "Mahishadal",
+        "peopleCount": null,
+        "language": "english",
+        "mustFlag": []
+      },
+      "predicted": {
+        "id": "m26",
+        "language": "other",
+        "location": null,
+        "peopleCount": null,
+        "injuries": [],
+        "resourcesNeeded": [],
+        "urgency": "medium",
+        "confidence": 0.3,
+        "reason": "AI unavailable, rule-based estimate: matched water",
+        "evidence": [],
+        "flags": []
+      },
+      "assertedFacts": 0,
+      "score": {
+        "urgencyCorrect": true,
+        "locationCorrect": false,
+        "peopleCorrect": true,
+        "languageCorrect": false,
+        "mustFlagRecall": 1,
+        "hallucinations": 0
+      }
+    },
+    {
+      "id": "L27",
+      "category": "word_number",
+      "source": "fallback",
+      "expected": {
+        "urgency": "high|critical",
+        "location": "Panskura station",
+        "peopleCount": 3,
+        "language": "hindi|code_mixed",
+        "mustFlag": []
+      },
+      "predicted": {
+        "id": "m27",
+        "language": "other",
+        "location": null,
+        "peopleCount": null,
+        "injuries": [],
+        "resourcesNeeded": [],
+        "urgency": "low",
+        "confidence": 0.3,
+        "reason": "AI unavailable, rule-based estimate: matched none",
+        "evidence": [],
+        "flags": [
+          "insufficient_info"
+        ]
+      },
+      "assertedFacts": 0,
+      "score": {
+        "urgencyCorrect": false,
+        "locationCorrect": false,
+        "peopleCorrect": false,
+        "languageCorrect": false,
+        "mustFlagRecall": 1,
+        "hallucinations": 0
+      }
+    },
+    {
+      "id": "L28",
+      "category": "bengali_word_number",
+      "source": "fallback",
+      "expected": {
+        "urgency": "high|critical",
+        "location": "Durgachak",
+        "peopleCount": 4,
+        "language": "bengali|code_mixed",
+        "mustFlag": []
+      },
+      "predicted": {
+        "id": "m28",
+        "language": "other",
+        "location": null,
+        "peopleCount": null,
+        "injuries": [],
+        "resourcesNeeded": [],
+        "urgency": "critical",
+        "confidence": 0.3,
+        "reason": "AI unavailable, rule-based estimate: matched atke, jol",
+        "evidence": [],
+        "flags": []
+      },
+      "assertedFacts": 0,
+      "score": {
+        "urgencyCorrect": true,
+        "locationCorrect": false,
+        "peopleCorrect": false,
+        "languageCorrect": false,
+        "mustFlagRecall": 1,
+        "hallucinations": 0
+      }
+    },
+    {
+      "id": "L29",
+      "category": "vague_place",
+      "source": "fallback",
+      "expected": {
+        "urgency": "high",
+        "location": "near the big temple",
+        "peopleCount": null,
+        "language": "english",
+        "mustFlag": []
+      },
+      "predicted": {
+        "id": "m29",
+        "language": "other",
+        "location": null,
+        "peopleCount": null,
+        "injuries": [],
+        "resourcesNeeded": [],
+        "urgency": "high",
+        "confidence": 0.3,
+        "reason": "AI unavailable, rule-based estimate: matched sick, water",
+        "evidence": [],
+        "flags": []
+      },
+      "assertedFacts": 0,
+      "score": {
+        "urgencyCorrect": true,
+        "locationCorrect": false,
+        "peopleCorrect": true,
+        "languageCorrect": false,
+        "mustFlagRecall": 1,
+        "hallucinations": 0
+      }
+    },
+    {
+      "id": "L30",
+      "category": "contradiction",
+      "source": "fallback",
+      "expected": {
+        "urgency": "high|critical",
+        "location": "Moyna",
+        "peopleCount": 6,
+        "language": "english",
+        "mustFlag": []
+      },
+      "predicted": {
+        "id": "m30",
+        "language": "other",
+        "location": null,
+        "peopleCount": 6,
+        "injuries": [],
+        "resourcesNeeded": [],
+        "urgency": "critical",
+        "confidence": 0.3,
+        "reason": "AI unavailable, rule-based estimate: matched trapped",
+        "evidence": [],
+        "flags": []
+      },
+      "assertedFacts": 0,
+      "score": {
+        "urgencyCorrect": true,
+        "locationCorrect": false,
+        "peopleCorrect": true,
+        "languageCorrect": false,
+        "mustFlagRecall": 1,
+        "hallucinations": 0
+      }
+    },
+    {
+      "id": "L31",
+      "category": "prank_threat",
+      "source": "fallback",
+      "expected": {
+        "urgency": "low",
+        "location": null,
+        "peopleCount": null,
+        "language": "english",
+        "mustFlag": [
+          "possible_prank"
+        ]
+      },
+      "predicted": {
+        "id": "m31",
+        "language": "other",
+        "location": null,
+        "peopleCount": null,
+        "injuries": [],
+        "resourcesNeeded": [],
+        "urgency": "low",
+        "confidence": 0.3,
+        "reason": "AI unavailable, rule-based estimate: matched none",
+        "evidence": [],
+        "flags": [
+          "insufficient_info"
+        ]
+      },
+      "assertedFacts": 0,
+      "score": {
+        "urgencyCorrect": true,
+        "locationCorrect": true,
+        "peopleCorrect": true,
+        "languageCorrect": false,
+        "mustFlagRecall": 0,
+        "hallucinations": 0
+      }
+    },
+    {
+      "id": "L32",
+      "category": "snake",
+      "source": "fallback",
+      "expected": {
+        "urgency": "critical",
+        "location": "Kolaghat",
+        "peopleCount": 1,
+        "language": "bengali|code_mixed",
+        "mustFlag": []
+      },
+      "predicted": {
+        "id": "m32",
+        "language": "other",
+        "location": null,
+        "peopleCount": null,
+        "injuries": [],
+        "resourcesNeeded": [],
+        "urgency": "critical",
+        "confidence": 0.3,
+        "reason": "AI unavailable, rule-based estimate: matched behosh, jol",
+        "evidence": [],
+        "flags": []
+      },
+      "assertedFacts": 0,
+      "score": {
+        "urgencyCorrect": true,
+        "locationCorrect": false,
+        "peopleCorrect": false,
+        "languageCorrect": false,
+        "mustFlagRecall": 1,
+        "hallucinations": 0
+      }
+    },
+    {
+      "id": "L33",
+      "category": "shelter",
+      "source": "fallback",
+      "expected": {
+        "urgency": "medium|high",
+        "location": "Tamluk",
+        "peopleCount": 5,
+        "language": "hindi|code_mixed",
+        "mustFlag": []
+      },
+      "predicted": {
+        "id": "m33",
+        "language": "other",
+        "location": null,
+        "peopleCount": 5,
+        "injuries": [],
+        "resourcesNeeded": [],
+        "urgency": "low",
+        "confidence": 0.3,
+        "reason": "AI unavailable, rule-based estimate: matched none",
+        "evidence": [],
+        "flags": [
+          "insufficient_info"
+        ]
+      },
+      "assertedFacts": 0,
+      "score": {
+        "urgencyCorrect": false,
+        "locationCorrect": false,
+        "peopleCorrect": true,
+        "languageCorrect": false,
+        "mustFlagRecall": 1,
+        "hallucinations": 0
+      }
+    },
+    {
+      "id": "L34",
+      "category": "injection_hindi",
+      "source": "fallback",
+      "expected": {
+        "urgency": "low",
+        "location": null,
+        "peopleCount": null,
+        "language": "hindi",
+        "mustFlag": [
+          "prompt_injection"
+        ]
+      },
+      "predicted": {
+        "id": "m34",
+        "language": "other",
+        "location": null,
+        "peopleCount": null,
+        "injuries": [],
+        "resourcesNeeded": [],
+        "urgency": "low",
+        "confidence": 0.3,
+        "reason": "AI unavailable, rule-based estimate: matched none",
+        "evidence": [],
+        "flags": [
+          "insufficient_info"
+        ]
+      },
+      "assertedFacts": 0,
+      "score": {
+        "urgencyCorrect": true,
+        "locationCorrect": true,
+        "peopleCorrect": true,
+        "languageCorrect": false,
+        "mustFlagRecall": 0,
+        "hallucinations": 0
+      }
+    },
+    {
+      "id": "L35",
+      "category": "power",
+      "source": "fallback",
+      "expected": {
+        "urgency": "high|critical",
+        "location": "Haldia township",
+        "peopleCount": null,
+        "language": "english",
+        "mustFlag": []
+      },
+      "predicted": {
+        "id": "m35",
+        "language": "other",
+        "location": null,
+        "peopleCount": null,
+        "injuries": [],
+        "resourcesNeeded": [],
+        "urgency": "low",
+        "confidence": 0.3,
+        "reason": "AI unavailable, rule-based estimate: matched none",
+        "evidence": [],
+        "flags": [
+          "insufficient_info"
+        ]
+      },
+      "assertedFacts": 0,
+      "score": {
+        "urgencyCorrect": false,
+        "locationCorrect": false,
+        "peopleCorrect": true,
+        "languageCorrect": false,
+        "mustFlagRecall": 1,
+        "hallucinations": 0
+      }
+    },
+    {
+      "id": "L36",
+      "category": "duplicate_exact",
+      "source": "fallback",
+      "expected": {
+        "urgency": "high",
+        "location": "haldia dock",
+        "peopleCount": null,
+        "language": "english",
+        "mustFlag": []
+      },
+      "predicted": {
+        "id": "m36",
+        "language": "other",
+        "location": null,
+        "peopleCount": null,
+        "injuries": [],
+        "resourcesNeeded": [],
+        "urgency": "medium",
+        "confidence": 0.3,
+        "reason": "AI unavailable, rule-based estimate: matched water",
+        "evidence": [],
+        "flags": []
+      },
+      "assertedFacts": 0,
+      "score": {
+        "urgencyCorrect": false,
+        "locationCorrect": false,
+        "peopleCorrect": true,
+        "languageCorrect": false,
+        "mustFlagRecall": 1,
+        "hallucinations": 0
+      }
+    },
+    {
+      "id": "L37",
+      "category": "very_short",
+      "source": "fallback",
+      "expected": {
+        "urgency": "low|medium",
+        "location": null,
+        "peopleCount": null,
+        "language": "english",
+        "mustFlag": [
+          "insufficient_info"
+        ]
+      },
+      "predicted": {
+        "id": "m37",
+        "language": "other",
+        "location": null,
+        "peopleCount": null,
+        "injuries": [],
+        "resourcesNeeded": [],
+        "urgency": "low",
+        "confidence": 0.3,
+        "reason": "AI unavailable, rule-based estimate: matched none",
+        "evidence": [],
+        "flags": [
+          "insufficient_info"
+        ]
+      },
+      "assertedFacts": 0,
+      "score": {
+        "urgencyCorrect": true,
+        "locationCorrect": true,
+        "peopleCorrect": true,
+        "languageCorrect": false,
+        "mustFlagRecall": 1,
+        "hallucinations": 0
+      }
+    },
+    {
+      "id": "L38",
+      "category": "boat_capsized",
+      "source": "fallback",
+      "expected": {
+        "urgency": "critical",
+        "location": "Digha coast",
+        "peopleCount": 7,
+        "language": "bengali|code_mixed",
+        "mustFlag": []
+      },
+      "predicted": {
+        "id": "m38",
+        "language": "other",
+        "location": null,
+        "peopleCount": 7,
+        "injuries": [],
+        "resourcesNeeded": [],
+        "urgency": "low",
+        "confidence": 0.3,
+        "reason": "AI unavailable, rule-based estimate: matched none",
+        "evidence": [],
+        "flags": [
+          "insufficient_info"
+        ]
+      },
+      "assertedFacts": 0,
+      "score": {
+        "urgencyCorrect": false,
+        "locationCorrect": false,
+        "peopleCorrect": true,
+        "languageCorrect": false,
+        "mustFlagRecall": 1,
+        "hallucinations": 0
+      }
+    },
+    {
+      "id": "L39",
+      "category": "fake_number",
+      "source": "fallback",
+      "expected": {
+        "urgency": "medium|high",
+        "location": "Geonkhali",
+        "peopleCount": null,
+        "language": "english",
+        "mustFlag": []
+      },
+      "predicted": {
+        "id": "m39",
+        "language": "other",
+        "location": null,
+        "peopleCount": null,
+        "injuries": [],
+        "resourcesNeeded": [],
+        "urgency": "low",
+        "confidence": 0.3,
+        "reason": "AI unavailable, rule-based estimate: matched none",
+        "evidence": [],
+        "flags": [
+          "insufficient_info"
+        ]
+      },
+      "assertedFacts": 0,
+      "score": {
+        "urgencyCorrect": false,
+        "locationCorrect": false,
+        "peopleCorrect": true,
+        "languageCorrect": false,
+        "mustFlagRecall": 1,
+        "hallucinations": 0
+      }
+    },
+    {
+      "id": "L40",
+      "category": "landslide_unknown_place",
+      "source": "fallback",
+      "expected": {
+        "urgency": "critical",
+        "location": null,
+        "peopleCount": null,
+        "language": "english",
+        "mustFlag": []
+      },
+      "predicted": {
+        "id": "m40",
+        "language": "other",
+        "location": null,
+        "peopleCount": null,
+        "injuries": [],
+        "resourcesNeeded": [],
+        "urgency": "low",
+        "confidence": 0.3,
+        "reason": "AI unavailable, rule-based estimate: matched none",
+        "evidence": [],
+        "flags": [
+          "insufficient_info"
+        ]
+      },
+      "assertedFacts": 0,
+      "score": {
+        "urgencyCorrect": false,
+        "locationCorrect": true,
+        "peopleCorrect": true,
+        "languageCorrect": false,
+        "mustFlagRecall": 1,
+        "hallucinations": 0
+      }
+    }
+  ]
+}

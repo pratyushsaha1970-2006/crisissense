@@ -31,7 +31,9 @@ describe("TriageCache", () => {
       report: makeReport("m1"),
       needsVerification: false,
       verificationReasons: [],
-      modelUsed: "gemini-2.5-flash"
+      modelUsed: "gemini-2.5-flash",
+      groundRemovals: 0,
+      assertedFacts: 0
     });
 
     nowMs += 14 * 60 * 1000;
@@ -55,7 +57,9 @@ describe("TriageCache", () => {
         report: makeReport(`m${i}`),
         needsVerification: false,
         verificationReasons: [],
-        modelUsed: "gemini-2.5-flash"
+        modelUsed: "gemini-2.5-flash",
+        groundRemovals: 0,
+        assertedFacts: 0
       });
     }
     expect(cache.size).toBe(200);
@@ -67,7 +71,9 @@ describe("TriageCache", () => {
       report: makeReport("m201"),
       needsVerification: false,
       verificationReasons: [],
-      modelUsed: "gemini-2.5-flash"
+      modelUsed: "gemini-2.5-flash",
+      groundRemovals: 0,
+      assertedFacts: 0
     });
 
     expect(cache.size).toBe(200);

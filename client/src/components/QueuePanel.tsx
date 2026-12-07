@@ -23,6 +23,8 @@ export interface QueuePanelProps {
   onEdit: (id: string, patch: EditPatch) => void;
   onReject: (id: string) => void;
   onUndoReject: (id: string) => void;
+  onRetry?: (id: string, text: string) => void | Promise<void>;
+  retryingId?: string | null;
 }
 
 function sortSectionItems(items: readonly QueueItem[]): QueueItem[] {
@@ -102,7 +104,9 @@ export function QueuePanel({
   onConfirm,
   onEdit,
   onReject,
-  onUndoReject
+  onUndoReject,
+  onRetry,
+  retryingId = null
 }: QueuePanelProps) {
   const activeItems = items.filter((item) => item.operatorStatus !== "Rejected");
   const rejectedItems = items.filter((item) => item.operatorStatus === "Rejected");
@@ -176,6 +180,8 @@ export function QueuePanel({
                         onEdit={onEdit}
                         onReject={onReject}
                         onUndoReject={onUndoReject}
+                        onRetry={onRetry}
+                        isRetrying={retryingId === item.id}
                       />
                     ))}
                   </div>
@@ -200,6 +206,8 @@ export function QueuePanel({
                     onEdit={onEdit}
                     onReject={onReject}
                     onUndoReject={onUndoReject}
+                    onRetry={onRetry}
+                    isRetrying={retryingId === item.id}
                   />
                 ))
               ) : (

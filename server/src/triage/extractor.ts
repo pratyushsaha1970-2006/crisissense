@@ -12,7 +12,10 @@ const MAX_PARSE_ATTEMPTS = 2;
 export interface ExtractOptions {
   circuitBreaker?: CircuitBreaker;
   requestBudgetMs?: number;
+  batchDelayMs?: number;
+  concurrency?: number;
   now?: () => number;
+  sleep?: (ms: number) => Promise<void>;
 }
 
 export interface ExtractSummary {
@@ -133,6 +136,9 @@ export async function extract(
   }
 
   const now = options.now ?? (() => Date.now());
+  const sleep = options.sleep ?? ((ms: number) => new Promise((resolve) => setTimeout(resolve, ms)));
+  const batchDelayMs = options.batchDelayMs ?? 0;
+  const concurrency = Math.max(1, options.concurrency ?? MAX_CONCURRENCY);
   const requestBudgetMs = options.requestBudgetMs ?? REQUEST_BUDGET_MS;
   const deadline = now() + requestBudgetMs;
   const budgetController = new AbortController();
@@ -159,6 +165,16 @@ export async function extract(
     }
 
     const batch = batches[index]!;
+    if (index > 0 && batchDelayMs > 0) {
+      const waitMs = Math.min(batchDelayMs, Math.max(0, deadline - now()));
+      if (waitMs > 0) {
+        await sleep(waitMs);
+      }
+      if (now() >= deadline || budgetController.signal.aborted || circuitBreaker.isOpen()) {
+        return;
+      }
+    }
+
     const timeoutMs = remainingMs;
     const outcome = await Promise.race([
       extractBatch(batch, index, system, llm, budgetController.signal, timeoutMs),
@@ -201,7 +217,7 @@ export async function extract(
 
     if (!circuitBreaker.isOpen() && nextBatchIndex < batches.length) {
       const remainingBatches = batches.length - nextBatchIndex;
-      const workerCount = Math.min(MAX_CONCURRENCY, remainingBatches);
+      const workerCount = Math.min(concurrency, remainingBatches);
       await Promise.all(Array.from({ length: workerCount }, () => runWorker()));
     }
   } finally {

@@ -107,6 +107,8 @@ export interface IncidentCardProps {
   onEdit: (id: string, patch: EditPatch) => void;
   onReject: (id: string) => void;
   onUndoReject: (id: string) => void;
+  onRetry?: (id: string, text: string) => void | Promise<void>;
+  isRetrying?: boolean;
 }
 
 export function IncidentCard({
@@ -114,7 +116,9 @@ export function IncidentCard({
   onConfirm,
   onEdit,
   onReject,
-  onUndoReject
+  onUndoReject,
+  onRetry,
+  isRetrying = false
 }: IncidentCardProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [urgencyDraft, setUrgencyDraft] = useState<UrgencyLevel>(item.report.urgency);
@@ -128,6 +132,9 @@ export function IncidentCard({
   const urgencyBadge = URGENCY_BADGE_STYLES[item.report.urgency];
   const confidencePercent = Math.round(item.report.confidence * 100);
   const isRejected = item.operatorStatus === "Rejected";
+  const evidenceQuotes = item.report.evidence
+    .map((quote) => quote.trim())
+    .filter((quote) => quote.length > 0);
 
   function openEditForm() {
     setUrgencyDraft(item.report.urgency);
@@ -288,9 +295,9 @@ export function IncidentCard({
           <p className="whitespace-pre-wrap break-words">{item.originalText}</p>
           <div>
             <p className="font-semibold text-slate-300 mb-1">Evidence quotes:</p>
-            {item.report.evidence.length > 0 ? (
+            {evidenceQuotes.length > 0 ? (
               <ul className="list-disc pl-5 space-y-0.5 text-slate-300">
-                {item.report.evidence.map((quote, idx) => (
+                {evidenceQuotes.map((quote, idx) => (
                   <li key={`${item.id}-ev-${idx}`}>{quote}</li>
                 ))}
               </ul>
@@ -418,6 +425,21 @@ export function IncidentCard({
             >
               Reject
             </button>
+            {item.source === "fallback" && (
+              <button
+                type="button"
+                aria-label={`Retry report ${item.id} with AI`}
+                disabled={isRetrying}
+                onClick={() => {
+                  if (onRetry) {
+                    void onRetry(item.id, item.originalText);
+                  }
+                }}
+                className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-lg border border-amber-500/60 bg-amber-950/70 px-3.5 py-2 text-sm font-semibold text-amber-100 hover:bg-amber-900 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
+              >
+                {isRetrying ? "Retrying…" : "Retry with AI"}
+              </button>
+            )}
           </>
         ) : (
           <button

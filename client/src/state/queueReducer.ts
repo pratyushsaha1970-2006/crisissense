@@ -39,7 +39,9 @@ export type QueueAction =
   | { type: "confirm"; id: string }
   | { type: "edit"; id: string; patch: EditPatch }
   | { type: "reject"; id: string }
-  | { type: "undoReject"; id: string };
+  | { type: "undoReject"; id: string }
+  | { type: "replaceItem"; id: string; result: TriageResult }
+  | { type: "announce"; message: string };
 
 export const initialQueueState: QueueState = {
   items: [],
@@ -197,6 +199,40 @@ export function queueReducer(state: QueueState, action: QueueAction): QueueState
         ...state,
         items,
         announcement: `Report ${action.id} restored`
+      };
+    }
+
+    case "replaceItem": {
+      let found = false;
+      const items = state.items.map((item) => {
+        if (item.id !== action.id) {
+          return item;
+        }
+        found = true;
+        const cloned = cloneResult(action.result);
+        return {
+          ...cloned,
+          id: action.id,
+          report: {
+            ...cloned.report,
+            id: action.id
+          }
+        };
+      });
+      if (!found) {
+        return state;
+      }
+      return {
+        ...state,
+        items,
+        announcement: `Report ${action.id} updated by AI`
+      };
+    }
+
+    case "announce": {
+      return {
+        ...state,
+        announcement: action.message
       };
     }
   }

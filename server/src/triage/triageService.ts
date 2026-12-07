@@ -23,6 +23,8 @@ export interface CachedTriageEntry {
   needsVerification: boolean;
   verificationReasons: string[];
   modelUsed: string;
+  groundRemovals: number;
+  assertedFacts: number;
   expiresAt: number;
 }
 
@@ -118,9 +120,16 @@ export interface TriageMeta {
   circuitOpen: boolean;
 }
 
+export interface GroundingStat {
+  id: string;
+  removedFacts: number;
+  assertedFacts: number;
+}
+
 export interface TriageOutput {
   results: TriageResult[];
   meta: TriageMeta;
+  groundingStats: GroundingStat[];
 }
 
 export interface TriageOptions {
@@ -175,6 +184,7 @@ export async function triage(
   let cachedCount = 0;
   const modelsUsed: string[] = [];
   const seenModels = new Set<string>();
+  const groundingStats: GroundingStat[] = [];
 
   function addModelUsed(modelName: string | undefined): void {
     if (modelName && !seenModels.has(modelName)) {
@@ -189,6 +199,11 @@ export async function triage(
       aiResults += 1;
       cachedCount += 1;
       addModelUsed(cachedHit.modelUsed);
+      groundingStats.push({
+        id: item.id,
+        removedFacts: cachedHit.groundRemovals,
+        assertedFacts: cachedHit.assertedFacts
+      });
       return {
         id: item.id,
         originalText: item.text,
@@ -202,16 +217,28 @@ export async function triage(
     const aiReport = extractSummary.reports.get(item.id);
     if (aiReport !== undefined) {
       aiResults += 1;
+      const assertedFacts =
+        (aiReport.location !== null ? 1 : 0) +
+        (aiReport.peopleCount !== null ? 1 : 0) +
+        aiReport.injuries.length +
+        aiReport.evidence.length;
       const grounded = groundReport(aiReport, item.text);
       const verification = decideVerification(grounded.report, "ai", grounded.reasons);
       const modelUsed = extractSummary.modelsById.get(item.id) ?? extractSummary.modelsUsed[0] ?? "";
       addModelUsed(modelUsed);
+      groundingStats.push({
+        id: item.id,
+        removedFacts: grounded.removals.total,
+        assertedFacts
+      });
 
       cache.set(item.cacheKey, {
         report: grounded.report,
         needsVerification: verification.needsVerification,
         verificationReasons: verification.verificationReasons,
-        modelUsed
+        modelUsed,
+        groundRemovals: grounded.removals.total,
+        assertedFacts
       });
 
       return {
@@ -225,6 +252,11 @@ export async function triage(
     }
 
     fallbackResults += 1;
+    groundingStats.push({
+      id: item.id,
+      removedFacts: 0,
+      assertedFacts: 0
+    });
     const fallbackReport = ruleBasedReport(item.id, item.text);
     const verification = decideVerification(fallbackReport, "fallback", []);
     return {
@@ -255,6 +287,7 @@ export async function triage(
       modelsUsed,
       mode,
       circuitOpen: extractSummary.circuitOpen
-    }
+    },
+    groundingStats
   };
 }
