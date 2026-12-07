@@ -80,6 +80,7 @@ function cloneResult(result: TriageResult): QueueItem {
     source: result.source,
     needsVerification: result.needsVerification,
     verificationReasons: [...result.verificationReasons],
+    vulnerableGroups: [...(result.vulnerableGroups ?? [])],
     operatorStatus: "Pending"
   };
 }

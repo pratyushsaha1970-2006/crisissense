@@ -1,4 +1,5 @@
 import express, { type Express, type NextFunction, type Request, type Response } from "express";
+import { rateLimit } from "express-rate-limit";
 import helmet from "helmet";
 import { CircuitBreaker } from "./triage/circuitBreaker.js";
 import { createGeminiClient, parseModelChain, type LlmClient } from "./triage/llm.js";
@@ -9,6 +10,8 @@ export interface AppDependencies {
   llm?: LlmClient | null;
   circuitBreaker?: CircuitBreaker;
   cache?: TriageCache;
+  rateLimitMax?: number;
+  rateLimitWindowMs?: number;
 }
 
 function resolveLlm(deps?: AppDependencies): LlmClient | null {
@@ -34,9 +37,19 @@ function resolveLlm(deps?: AppDependencies): LlmClient | null {
 
 export function createApp(deps?: AppDependencies): Express {
   const app = express();
+  app.set("trust proxy", 1);
+
   const llm = resolveLlm(deps);
   const circuitBreaker = deps?.circuitBreaker ?? new CircuitBreaker();
   const cache = deps?.cache ?? new TriageCache();
+
+  const triageLimiter = rateLimit({
+    windowMs: deps?.rateLimitWindowMs ?? 60_000,
+    limit: deps?.rateLimitMax ?? 20,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { error: "Too many requests, please wait a minute." }
+  });
 
   app.use(helmet());
   app.use(express.json({ limit: "100kb" }));
@@ -45,21 +58,28 @@ export function createApp(deps?: AppDependencies): Express {
     res.json({ status: "ok", service: "crisissense" });
   });
 
-  app.post("/api/triage", async (req: Request, res: Response, next: NextFunction) => {
-    try {
-      const parsed = TriageRequestSchema.safeParse(req.body);
-      if (!parsed.success) {
-        const details = parsed.error.issues.map((issue) => issue.message);
-        res.status(400).json({ error: "Invalid request", details });
-        return;
-      }
+  app.post(
+    "/api/triage",
+    triageLimiter,
+    async (req: Request, res: Response, next: NextFunction) => {
+      try {
+        const parsed = TriageRequestSchema.safeParse(req.body);
+        if (!parsed.success) {
+          const details = parsed.error.issues.map((issue) => issue.message);
+          res.status(400).json({ error: "Invalid request", details });
+          return;
+        }
 
-      const { results, meta } = await triage(parsed.data.messages, llm, { circuitBreaker, cache });
-      res.status(200).json({ results, meta });
-    } catch (error) {
-      next(error);
+        const { results, meta } = await triage(parsed.data.messages, llm, {
+          circuitBreaker,
+          cache
+        });
+        res.status(200).json({ results, meta });
+      } catch (error) {
+        next(error);
+      }
     }
-  });
+  );
 
   app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
     if (err instanceof SyntaxError && "status" in err && err.status === 400) {

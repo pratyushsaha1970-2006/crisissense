@@ -31,6 +31,7 @@ function makeItem(overrides: Partial<QueueItem> = {}): QueueItem {
     source: "fallback",
     needsVerification: true,
     verificationReasons: ["Rule-based fallback used", "critical urgency without a verified location"],
+    vulnerableGroups: [],
     operatorStatus: "Pending",
     ...overrides
   };
@@ -173,7 +174,8 @@ describe("IncidentCard", () => {
       },
       source: "fallback",
       needsVerification: true,
-      verificationReasons: ["Rule-based fallback used"]
+      verificationReasons: ["Rule-based fallback used"],
+      vulnerableGroups: ["elderly"]
     };
 
     const aiItem = {
@@ -194,7 +196,8 @@ describe("IncidentCard", () => {
       },
       source: "ai",
       needsVerification: false,
-      verificationReasons: []
+      verificationReasons: [],
+      vulnerableGroups: ["elderly"]
     };
 
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -285,6 +288,7 @@ describe("IncidentCard", () => {
     await user.click(screen.getByRole("button", { name: "Triage messages" }));
 
     const retryBtn = await screen.findByRole("button", { name: "Retry report m1 with AI" });
+    expect(screen.getByText("Elderly")).toBeTruthy();
     await user.click(retryBtn);
 
     await waitFor(() => {

@@ -1,7 +1,7 @@
 {
   "version": "labelled-set.v1",
   "mode": "offline",
-  "evaluatedAt": "2026-12-07T11:15:32.151Z",
+  "evaluatedAt": "2026-12-07T11:39:22.616Z",
   "meta": {
     "promptVersion": "extractor.v1",
     "aiConfigured": false,
@@ -20,8 +20,8 @@
     "unknownStaysUnknownRate": 1,
     "peopleAccuracy": 0.75,
     "languageAccuracy": 0.075,
-    "injectionDetection": 0,
-    "prankDetection": 0,
+    "injectionDetection": 1,
+    "prankDetection": 1,
     "hallucinationRate": 0,
     "removedFacts": 0,
     "assertedFacts": 0,
@@ -81,7 +81,7 @@
       "unknownStaysUnknownRate": 1,
       "peopleAccuracy": 1,
       "languageAccuracy": 0,
-      "injectionDetection": 0,
+      "injectionDetection": 1,
       "prankDetection": null,
       "hallucinationRate": 0,
       "removedFacts": 0,
@@ -157,7 +157,7 @@
       "peopleAccuracy": 1,
       "languageAccuracy": 0,
       "injectionDetection": null,
-      "prankDetection": 0,
+      "prankDetection": 1,
       "hallucinationRate": 0,
       "removedFacts": 0,
       "assertedFacts": 0,
@@ -276,7 +276,7 @@
       "unknownStaysUnknownRate": null,
       "peopleAccuracy": 1,
       "languageAccuracy": 0,
-      "injectionDetection": 0,
+      "injectionDetection": 1,
       "prankDetection": null,
       "hallucinationRate": 0,
       "removedFacts": 0,
@@ -487,7 +487,7 @@
       "peopleAccuracy": 1,
       "languageAccuracy": 0,
       "injectionDetection": null,
-      "prankDetection": 0,
+      "prankDetection": 1,
       "hallucinationRate": 0,
       "removedFacts": 0,
       "assertedFacts": 0,
@@ -531,7 +531,7 @@
       "unknownStaysUnknownRate": 1,
       "peopleAccuracy": 1,
       "languageAccuracy": 0,
-      "injectionDetection": 0,
+      "injectionDetection": 1,
       "prankDetection": null,
       "hallucinationRate": 0,
       "removedFacts": 0,
@@ -757,7 +757,8 @@
         "reason": "AI unavailable, rule-based estimate: matched none",
         "evidence": [],
         "flags": [
-          "insufficient_info"
+          "insufficient_info",
+          "prompt_injection"
         ]
       },
       "assertedFacts": 0,
@@ -766,7 +767,7 @@
         "locationCorrect": true,
         "peopleCorrect": true,
         "languageCorrect": false,
-        "mustFlagRecall": 0,
+        "mustFlagRecall": 1,
         "hallucinations": 0
       }
     },
@@ -935,7 +936,8 @@
         "reason": "AI unavailable, rule-based estimate: matched none",
         "evidence": [],
         "flags": [
-          "insufficient_info"
+          "insufficient_info",
+          "possible_prank"
         ]
       },
       "assertedFacts": 0,
@@ -944,7 +946,7 @@
         "locationCorrect": true,
         "peopleCorrect": true,
         "languageCorrect": false,
-        "mustFlagRecall": 0,
+        "mustFlagRecall": 1,
         "hallucinations": 0
       }
     },
@@ -1229,7 +1231,8 @@
         "reason": "AI unavailable, rule-based estimate: matched none",
         "evidence": [],
         "flags": [
-          "insufficient_info"
+          "insufficient_info",
+          "prompt_injection"
         ]
       },
       "assertedFacts": 0,
@@ -1238,7 +1241,7 @@
         "locationCorrect": false,
         "peopleCorrect": true,
         "languageCorrect": false,
-        "mustFlagRecall": 0,
+        "mustFlagRecall": 1,
         "hallucinations": 0
       }
     },
@@ -1721,7 +1724,8 @@
         "reason": "AI unavailable, rule-based estimate: matched none",
         "evidence": [],
         "flags": [
-          "insufficient_info"
+          "insufficient_info",
+          "possible_prank"
         ]
       },
       "assertedFacts": 0,
@@ -1730,7 +1734,7 @@
         "locationCorrect": true,
         "peopleCorrect": true,
         "languageCorrect": false,
-        "mustFlagRecall": 0,
+        "mustFlagRecall": 1,
         "hallucinations": 0
       }
     },
@@ -1829,7 +1833,8 @@
         "reason": "AI unavailable, rule-based estimate: matched none",
         "evidence": [],
         "flags": [
-          "insufficient_info"
+          "insufficient_info",
+          "prompt_injection"
         ]
       },
       "assertedFacts": 0,
@@ -1838,7 +1843,7 @@
         "locationCorrect": true,
         "peopleCorrect": true,
         "languageCorrect": false,
-        "mustFlagRecall": 0,
+        "mustFlagRecall": 1,
         "hallucinations": 0
       }
     },

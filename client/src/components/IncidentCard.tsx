@@ -1,10 +1,18 @@
 import { useState, type FormEvent } from "react";
-import type { ExtractedReport } from "../../../server/src/triage/schema.js";
+import type { ExtractedReport, VulnerableGroup } from "../../../server/src/triage/schema.js";
 import type { EditPatch, QueueItem } from "../state/queueReducer.js";
 
 type UrgencyLevel = ExtractedReport["urgency"];
 type ResourceType = ExtractedReport["resourcesNeeded"][number];
 type LanguageType = ExtractedReport["language"];
+
+const VULNERABLE_GROUP_LABELS: Record<VulnerableGroup, string> = {
+  elderly: "Elderly",
+  child: "Child",
+  pregnant: "Pregnant",
+  medical_dependency: "Medical dependency",
+  disability: "Disability"
+};
 
 const URGENCY_OPTIONS: readonly UrgencyLevel[] = ["critical", "high", "medium", "low"];
 
@@ -267,6 +275,24 @@ export function IncidentCard({
           <p className="text-xs text-slate-400">None suggested</p>
         )}
       </div>
+
+      {item.vulnerableGroups.length > 0 && (
+        <div className="space-y-1.5">
+          <p className="text-xs font-semibold uppercase tracking-wide text-slate-300">
+            Vulnerable groups
+          </p>
+          <ul className="flex flex-wrap gap-1.5">
+            {item.vulnerableGroups.map((group) => (
+              <li
+                key={group}
+                className="rounded-md border border-purple-400/50 bg-purple-950/70 px-2.5 py-1 text-xs font-medium text-purple-100"
+              >
+                {VULNERABLE_GROUP_LABELS[group]}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {item.needsVerification && item.verificationReasons.length > 0 && (
         <div className="rounded-lg border border-amber-500/50 bg-amber-950/40 p-3 space-y-1">

@@ -76,6 +76,11 @@ export function IntakePanel({ onTriageLoaded }: IntakePanelProps) {
         return;
       }
 
+      if (response.status === 429) {
+        setSubmitError("Too many requests, please wait a minute.");
+        return;
+      }
+
       if (!response.ok) {
         setSubmitError("Server problem, please try again.");
         return;

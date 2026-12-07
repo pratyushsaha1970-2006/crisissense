@@ -64,6 +64,16 @@ export const TriageRequestSchema = z
 
 export type TriageRequest = z.infer<typeof TriageRequestSchema>;
 
+export const VULNERABLE_GROUPS = [
+    "elderly",
+    "child",
+    "pregnant",
+    "medical_dependency",
+    "disability",
+] as const;
+
+export type VulnerableGroup = (typeof VULNERABLE_GROUPS)[number];
+
 /** One card the UI receives. */
 export interface TriageResult {
     id: string; // "m1", "m2", ... in input order
@@ -72,4 +82,5 @@ export interface TriageResult {
     source: "ai" | "fallback";
     needsVerification: boolean;
     verificationReasons: string[];
+    vulnerableGroups: VulnerableGroup[];
 }

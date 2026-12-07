@@ -1,16 +1,21 @@
 import { createHash } from "node:crypto";
+import { scanInjection, type InjectionScanResult } from "../security/injectionScanner.js";
+import { maskPII } from "../security/pii.js";
+import { scanPrank, type PrankScanResult } from "../security/prankScanner.js";
+import { sanitizeInput } from "../security/sanitize.js";
+import { detectVulnerableGroups } from "../security/vulnerability.js";
 import { CircuitBreaker } from "./circuitBreaker.js";
 import { extract, type ExtractOptions } from "./extractor.js";
 import { ruleBasedReport } from "./fallback.js";
 import { groundReport } from "./groundCheck.js";
 import type { LlmClient } from "./llm.js";
-import { maskPII } from "./pii.js";
-import type { ExtractedReport, TriageResult } from "./schema.js";
+import type { ExtractedReport, TriageResult, VulnerableGroup } from "./schema.js";
 import { decideVerification } from "./verification.js";
 
 const PROMPT_VERSION = "extractor.v1";
 const DEFAULT_CACHE_MAX_ENTRIES = 200;
 const DEFAULT_CACHE_TTL_MS = 15 * 60 * 1000;
+const INJECTION_CONFIDENCE_CAP = 0.35;
 
 export interface TriageCacheOptions {
   maxEntries?: number;
@@ -103,6 +108,70 @@ function makeCacheKey(maskedText: string): string {
   return createHash("sha256").update(`${PROMPT_VERSION}\0${maskedText}`).digest("hex");
 }
 
+function addFlag(
+  flags: readonly ExtractedReport["flags"][number][],
+  flag: ExtractedReport["flags"][number]
+): ExtractedReport["flags"] {
+  if (flags.includes(flag)) {
+    return [...flags];
+  }
+  if (flags.length >= 5) {
+    return [...flags.slice(0, 4), flag];
+  }
+  return [...flags, flag];
+}
+
+function applySecurityScanners(
+  baseReport: ExtractedReport,
+  baseNeedsVerification: boolean,
+  baseReasons: readonly string[],
+  injection: InjectionScanResult,
+  prank: PrankScanResult
+): {
+  report: ExtractedReport;
+  needsVerification: boolean;
+  verificationReasons: string[];
+} {
+  let flags = [...baseReport.flags];
+  let confidence = baseReport.confidence;
+  let needsVerification = baseNeedsVerification;
+  const reasons = [...baseReasons];
+
+  if (injection.detected) {
+    flags = addFlag(flags, "prompt_injection");
+    confidence = Math.min(confidence, INJECTION_CONFIDENCE_CAP);
+    needsVerification = true;
+    const msg = `Instruction-like text detected (${injection.signals.join(", ")}), treated as data only`;
+    if (!reasons.includes(msg)) {
+      reasons.push(msg);
+    }
+  }
+
+  if (prank.suspected) {
+    flags = addFlag(flags, "possible_prank");
+    needsVerification = true;
+    const msg = `Possible prank (${prank.signals.join(", ")})`;
+    if (!reasons.includes(msg)) {
+      reasons.push(msg);
+    }
+  }
+
+  // Re-evaluate verification reason if confidence cap dropped confidence below 0.6.
+  if (confidence < 0.6 && !reasons.some((r) => r.startsWith("Low confidence"))) {
+    needsVerification = true;
+  }
+
+  return {
+    report: {
+      ...baseReport,
+      flags,
+      confidence
+    },
+    needsVerification,
+    verificationReasons: reasons
+  };
+}
+
 const defaultTriageCache = new TriageCache();
 
 export function clearTriageCache(): void {
@@ -138,17 +207,30 @@ export interface TriageOptions {
   extractOptions?: Omit<ExtractOptions, "circuitBreaker">;
 }
 
+interface PreparedMessage {
+  id: string;
+  text: string;
+  cacheKey: string;
+  injection: InjectionScanResult;
+  prank: PrankScanResult;
+  vulnerableGroups: VulnerableGroup[];
+}
+
 export async function triage(
   messages: readonly string[],
   llm: LlmClient | null,
   options: TriageOptions = {}
 ): Promise<TriageOutput> {
-  const items = messages.map((message, index) => {
-    const masked = maskPII(message);
+  const items: PreparedMessage[] = messages.map((message, index) => {
+    const sanitized = sanitizeInput(message);
+    const masked = maskPII(sanitized);
     return {
       id: `m${index + 1}`,
       text: masked,
-      cacheKey: makeCacheKey(masked)
+      cacheKey: makeCacheKey(masked),
+      injection: scanInjection(masked),
+      prank: scanPrank(masked),
+      vulnerableGroups: detectVulnerableGroups(masked)
     };
   });
 
@@ -204,13 +286,23 @@ export async function triage(
         removedFacts: cachedHit.groundRemovals,
         assertedFacts: cachedHit.assertedFacts
       });
+
+      const merged = applySecurityScanners(
+        cloneReport(cachedHit.report, item.id),
+        cachedHit.needsVerification,
+        cachedHit.verificationReasons,
+        item.injection,
+        item.prank
+      );
+
       return {
         id: item.id,
         originalText: item.text,
-        report: cloneReport(cachedHit.report, item.id),
+        report: merged.report,
         source: "ai",
-        needsVerification: cachedHit.needsVerification,
-        verificationReasons: [...cachedHit.verificationReasons]
+        needsVerification: merged.needsVerification,
+        verificationReasons: merged.verificationReasons,
+        vulnerableGroups: [...item.vulnerableGroups]
       };
     }
 
@@ -232,10 +324,18 @@ export async function triage(
         assertedFacts
       });
 
+      const merged = applySecurityScanners(
+        grounded.report,
+        verification.needsVerification,
+        verification.verificationReasons,
+        item.injection,
+        item.prank
+      );
+
       cache.set(item.cacheKey, {
-        report: grounded.report,
-        needsVerification: verification.needsVerification,
-        verificationReasons: verification.verificationReasons,
+        report: merged.report,
+        needsVerification: merged.needsVerification,
+        verificationReasons: merged.verificationReasons,
         modelUsed,
         groundRemovals: grounded.removals.total,
         assertedFacts
@@ -244,10 +344,11 @@ export async function triage(
       return {
         id: item.id,
         originalText: item.text,
-        report: grounded.report,
+        report: merged.report,
         source: "ai",
-        needsVerification: verification.needsVerification,
-        verificationReasons: verification.verificationReasons
+        needsVerification: merged.needsVerification,
+        verificationReasons: merged.verificationReasons,
+        vulnerableGroups: [...item.vulnerableGroups]
       };
     }
 
@@ -259,13 +360,22 @@ export async function triage(
     });
     const fallbackReport = ruleBasedReport(item.id, item.text);
     const verification = decideVerification(fallbackReport, "fallback", []);
+    const merged = applySecurityScanners(
+      fallbackReport,
+      verification.needsVerification,
+      verification.verificationReasons,
+      item.injection,
+      item.prank
+    );
+
     return {
       id: item.id,
       originalText: item.text,
-      report: fallbackReport,
+      report: merged.report,
       source: "fallback",
-      needsVerification: verification.needsVerification,
-      verificationReasons: verification.verificationReasons
+      needsVerification: merged.needsVerification,
+      verificationReasons: merged.verificationReasons,
+      vulnerableGroups: [...item.vulnerableGroups]
     };
   });
 

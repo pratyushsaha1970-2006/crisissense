@@ -33,6 +33,7 @@ function makeItem(
     source: "ai",
     needsVerification,
     verificationReasons: needsVerification ? ["Low confidence"] : [],
+    vulnerableGroups: [],
     operatorStatus: "Pending"
   };
 }
