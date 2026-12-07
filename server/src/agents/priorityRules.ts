@@ -27,7 +27,10 @@ export interface LifeThreatMatch {
   label: string | null;
 }
 
-const TRAPPED_RE = /\b(?:trapped|atke|stuck)\b|আটকে|आठके/iu;
+const TRAPPED_RE = /\b(?:trapped|atke|stuck|stranded)\b|আটকে|आठके/iu;
+const ROOF_SURFACE_RE = /\b(?:roof|chad|chhat|terrace)\b/i;
+const WATER_ANY_RE =
+  /(?:water|flood|jol|jal|pani|জল|जल|पानी)/iu;
 const WATER_RISING_RE =
   /(?:water\s+rising|rising\s+water|jol\s+barche|jal\s+barche|jal\s+dhuke|jol\s+bhorti|pani\s+(?:bohot\s+)?badh|জল\s*বাড়ছে|जल\s*बढ़)/iu;
 const FIRE_RE = /\b(?:fire|aag)\b|আগুন|आग/iu;
@@ -36,7 +39,9 @@ const PEOPLE_PRESENT_RE =
 const COLLAPSE_RE = /\b(?:collapse|collapsed|buried|gir\s+gaya)\b|ভেঙে|गिर\s*गया/iu;
 
 const UNCONDITIONAL_LIFE_THREATS: ReadonlyArray<{ label: string; pattern: RegExp }> = [
-  { label: "drowning / swept", pattern: /\b(?:drowning|dube|beh\s+gaya|swept)\b|ডুবে|डूब/iu },
+  { label: "trapped", pattern: /\btrapped\b/i },
+  { label: "drowning / swept", pattern: /\b(?:drowning|dube|beh\s+gaya|swept|washed\s+away)\b|ডুবে|डूब/iu },
+  { label: "capsized", pattern: /\b(?:capsized|ulte\s+geche)\b/i },
   { label: "unconscious", pattern: /\b(?:unconscious|behosh)\b|অজ্ঞান|बेहोश/iu },
   {
     label: "breathing emergency",
@@ -48,11 +53,11 @@ const UNCONDITIONAL_LIFE_THREATS: ReadonlyArray<{ label: string; pattern: RegExp
   },
   { label: "snake bite", pattern: /\b(?:snake\s*bite|saap)\b|সাপ|सांप/iu },
   { label: "labour pain", pattern: /\blabou?r\s+pain\b|প্রসব/iu },
-  { label: "missing at sea", pattern: /\b(?:missing\s+at\s+sea|nikhonj)\b|নিখোঁজ/iu }
+  { label: "missing", pattern: /\b(?:missing|nikhonj)\b|নিখোঁজ/iu }
 ];
 
 export function hasLifeThreatKeyword(text: string): LifeThreatMatch {
-  if (TRAPPED_RE.test(text) && WATER_RISING_RE.test(text)) {
+  if (TRAPPED_RE.test(text) && (WATER_RISING_RE.test(text) || (ROOF_SURFACE_RE.test(text) && WATER_ANY_RE.test(text)))) {
     return { matched: true, label: "trapped + water rising" };
   }
   if (FIRE_RE.test(text) && PEOPLE_PRESENT_RE.test(text)) {
@@ -100,6 +105,10 @@ export interface PriorityGuardrailResult {
   ruleNotes: string[];
 }
 
+function STUCK_OR_STRANDED_RE_CHECK(text: string): boolean {
+  return /\b(?:stuck|stranded)\b/i.test(text) && ROOF_SURFACE_RE.test(text);
+}
+
 function raiseOneLevel(urgency: UrgencyLevel): UrgencyLevel {
   if (urgency === "medium") return "high";
   if (urgency === "high") return "critical";
@@ -123,6 +132,14 @@ export function applyPriorityRules(input: PriorityGuardrailInput): PriorityGuard
       urgency = "critical";
       ruleNotes.push(`life-safety floor: ${lifeThreat.label}`);
     }
+  } else if (
+    STUCK_OR_STRANDED_RE_CHECK(maskedText) &&
+    !isPrank &&
+    !isInjection &&
+    (urgency === "low" || urgency === "medium")
+  ) {
+    urgency = "high";
+    ruleNotes.push("high-risk floor: stranded on roof");
   }
 
   // b) Vulnerable bump: medium/high raised one level when not prank/injection/not_an_emergency

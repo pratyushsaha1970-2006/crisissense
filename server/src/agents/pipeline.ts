@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { matchPlace } from "../knowledge/gazetteer.js";
 import { scanInjection, type InjectionScanResult } from "../security/injectionScanner.js";
 import { maskPII } from "../security/pii.js";
 import { scanPrank, type PrankScanResult } from "../security/prankScanner.js";
@@ -10,6 +11,8 @@ import { groundReport } from "../triage/groundCheck.js";
 import type { LlmClient } from "../triage/llm.js";
 import type {
   ExtractedReport,
+  PlaceRef,
+  ResourceSuggestion,
   ResponseTarget,
   TraceEntry,
   TriageResult,
@@ -17,7 +20,9 @@ import type {
 } from "../triage/schema.js";
 import { decideVerification } from "../triage/verification.js";
 import { run as runAuditor } from "./auditor.js";
+import { run as runDeduper } from "./deduper.js";
 import { run as runExtractor, type ExtractOptions } from "./extractor.js";
+import { run as runPlanner } from "./planner.js";
 import { run as runPrioritizer } from "./prioritizer.js";
 
 const PROMPT_VERSION = "extractor.v1";
@@ -39,6 +44,8 @@ export interface CachedTriageEntry {
   verificationReasons: string[];
   priorityScore: number;
   responseTarget: ResponseTarget;
+  place: PlaceRef | null;
+  suggestions: ResourceSuggestion[];
   trace: TraceEntry[];
   modelUsed: string;
   groundRemovals: number;
@@ -96,6 +103,8 @@ export class TriageCache {
       ...value,
       report: cloneReport(value.report),
       verificationReasons: [...value.verificationReasons],
+      place: value.place ? { ...value.place } : null,
+      suggestions: value.suggestions.map((s) => ({ ...s })),
       trace: value.trace.map((entry) => ({ ...entry })),
       expiresAt: this.now() + this.ttlMs
     });
@@ -283,6 +292,7 @@ export async function runPipeline(
     uncachedItems.push(item);
   }
 
+  // Step 1: Extractor
   const extractorBudgetMs = Math.max(1, deadline - now());
   const extractSummary =
     llm !== null && uncachedItems.length > 0
@@ -303,7 +313,6 @@ export async function runPipeline(
           circuitOpen: circuitBreaker.isOpen()
         };
 
-  // Build post-Extractor + security intermediate state for uncached items
   const prePrioritizer = uncachedItems.map((item) => {
     const aiReport = extractSummary.reports.get(item.id);
     if (aiReport !== undefined) {
@@ -322,6 +331,12 @@ export async function runPipeline(
         item.injection,
         item.prank
       );
+
+      // Gazetteer lookup ONLY when grounded location is non-null.
+      const matched =
+        merged.report.location !== null ? matchPlace(merged.report.location) : null;
+      const place: PlaceRef | null = matched ? { key: matched.key, name: matched.name } : null;
+
       const extractorTrace: TraceEntry = {
         agent: "Extractor",
         version: "v1",
@@ -335,6 +350,7 @@ export async function runPipeline(
         assertedFacts,
         removedFacts: grounded.removals.total,
         report: merged.report,
+        place,
         needsVerification: merged.needsVerification,
         verificationReasons: merged.verificationReasons,
         extractorTrace
@@ -363,21 +379,21 @@ export async function runPipeline(
       assertedFacts: 0,
       removedFacts: 0,
       report: merged.report,
+      place: null as PlaceRef | null,
       needsVerification: merged.needsVerification,
       verificationReasons: merged.verificationReasons,
       extractorTrace
     };
   });
 
-  // Step 2: Prioritizer (1 AI call for all uncached items if enabled, budget >= 12s, and Extractor AI succeeded)
-  const prioritizerRemainingMs = deadline - now();
-  const allowPrioritizerAi =
+  const canRunFollowUpAi = (): boolean =>
     aiAgentsEnabled &&
     llm !== null &&
     extractSummary.reports.size > 0 &&
     !extractSummary.circuitOpen &&
-    prioritizerRemainingMs >= MIN_REMAINING_FOR_AGENT_AI_MS;
+    deadline - now() >= MIN_REMAINING_FOR_AGENT_AI_MS;
 
+  // Step 2: Prioritizer
   const prioritizerOutputs = await runPrioritizer(
     prePrioritizer.map((entry) => ({
       id: entry.item.id,
@@ -387,8 +403,8 @@ export async function runPipeline(
     })),
     {
       llm,
-      useAi: allowPrioritizerAi,
-      timeoutMs: Math.max(1, prioritizerRemainingMs)
+      useAi: canRunFollowUpAi(),
+      timeoutMs: Math.max(1, deadline - now())
     }
   );
   const prioritizerById = new Map(prioritizerOutputs.map((out) => [out.id, out]));
@@ -409,25 +425,73 @@ export async function runPipeline(
     };
   });
 
-  // Step 3: Auditor (1 AI call for all uncached items if enabled, budget >= 12s, and Extractor AI succeeded)
-  const auditorRemainingMs = deadline - now();
-  const allowAuditorAi =
-    aiAgentsEnabled &&
-    llm !== null &&
-    extractSummary.reports.size > 0 &&
-    !extractSummary.circuitOpen &&
-    auditorRemainingMs >= MIN_REMAINING_FOR_AGENT_AI_MS;
-
-  const auditorOutputs = await runAuditor(
+  // Step 3: Deduper
+  const deduperOutputs = await runDeduper(
     postPrioritizer.map((entry) => ({
       id: entry.item.id,
       maskedText: entry.item.text,
-      report: entry.report
+      report: entry.report,
+      place: entry.place,
+      priorityScore: entry.priorityScore
     })),
     {
       llm,
-      useAi: allowAuditorAi,
-      timeoutMs: Math.max(1, auditorRemainingMs)
+      useAi: canRunFollowUpAi(),
+      timeoutMs: Math.max(1, deadline - now())
+    }
+  );
+  const deduperById = new Map(deduperOutputs.map((out) => [out.id, out]));
+
+  const postDeduper = postPrioritizer.map((entry) => {
+    const dOut = deduperById.get(entry.item.id)!;
+    return {
+      ...entry,
+      duplicateOf: dOut.duplicateOf,
+      duplicates: dOut.duplicates,
+      mergeReason: dOut.mergeReason,
+      deduperTrace: dOut.traceEntry
+    };
+  });
+
+  // Step 4: Planner
+  const plannerOutputs = await runPlanner(
+    postDeduper.map((entry) => ({
+      id: entry.item.id,
+      maskedText: entry.item.text,
+      report: entry.report,
+      priorityScore: entry.priorityScore,
+      vulnerableGroups: entry.item.vulnerableGroups,
+      duplicateOf: entry.duplicateOf
+    })),
+    {
+      llm,
+      useAi: canRunFollowUpAi(),
+      timeoutMs: Math.max(1, deadline - now())
+    }
+  );
+  const plannerById = new Map(plannerOutputs.map((out) => [out.id, out]));
+
+  const postPlanner = postDeduper.map((entry) => {
+    const plOut = plannerById.get(entry.item.id)!;
+    return {
+      ...entry,
+      suggestions: plOut.suggestions,
+      plannerTrace: plOut.traceEntry
+    };
+  });
+
+  // Step 5: Auditor
+  const auditorOutputs = await runAuditor(
+    postPlanner.map((entry) => ({
+      id: entry.item.id,
+      maskedText: entry.item.text,
+      report: entry.report,
+      suggestions: entry.suggestions
+    })),
+    {
+      llm,
+      useAi: canRunFollowUpAi(),
+      timeoutMs: Math.max(1, deadline - now())
     }
   );
   const auditorById = new Map(auditorOutputs.map((out) => [out.id, out]));
@@ -450,7 +514,7 @@ export async function runPipeline(
     }
   }
 
-  for (const entry of postPrioritizer) {
+  for (const entry of postPlanner) {
     const aOut = auditorById.get(entry.item.id)!;
     const mergedReasons = [...entry.verificationReasons];
     for (const reason of aOut.verificationReasons) {
@@ -462,17 +526,16 @@ export async function runPipeline(
     const trace: TraceEntry[] = [
       entry.extractorTrace,
       entry.prioritizerTrace,
+      entry.deduperTrace,
+      entry.plannerTrace,
       aOut.traceEntry
     ];
 
     if (entry.source === "ai") {
       addModelUsed(entry.modelUsed);
     }
-    if (entry.prioritizerTrace.model) {
-      addModelUsed(entry.prioritizerTrace.model);
-    }
-    if (aOut.traceEntry.model) {
-      addModelUsed(aOut.traceEntry.model);
+    for (const step of trace) {
+      addModelUsed(step.model);
     }
 
     const triageResult: TriageResult = {
@@ -485,6 +548,12 @@ export async function runPipeline(
       vulnerableGroups: [...entry.item.vulnerableGroups],
       priorityScore: entry.priorityScore,
       responseTarget: entry.responseTarget,
+      place: entry.place,
+      placeVerified: false,
+      duplicateOf: entry.duplicateOf,
+      duplicates: entry.duplicates,
+      mergeReason: entry.mergeReason,
+      suggestions: entry.suggestions,
       trace
     };
 
@@ -495,6 +564,8 @@ export async function runPipeline(
         verificationReasons: triageResult.verificationReasons,
         priorityScore: triageResult.priorityScore,
         responseTarget: triageResult.responseTarget,
+        place: triageResult.place,
+        suggestions: triageResult.suggestions,
         trace: triageResult.trace,
         modelUsed: entry.modelUsed,
         groundRemovals: entry.removedFacts,
@@ -536,6 +607,12 @@ export async function runPipeline(
         vulnerableGroups: [...item.vulnerableGroups],
         priorityScore: cachedHit.priorityScore,
         responseTarget: cachedHit.responseTarget,
+        place: cachedHit.place ? { ...cachedHit.place } : null,
+        placeVerified: false,
+        duplicateOf: null,
+        duplicates: [],
+        mergeReason: null,
+        suggestions: cachedHit.suggestions.map((s) => ({ ...s })),
         trace: cachedHit.trace.map((entry) => ({
           ...entry,
           source: "cache" as const

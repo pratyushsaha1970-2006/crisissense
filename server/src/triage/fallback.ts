@@ -18,7 +18,12 @@ const CRITICAL_KEYWORDS = [
   "fire",
   "aag",
   "baby",
-  "pregnant"
+  "pregnant",
+  "missing",
+  "washed away",
+  "capsized",
+  "ulte geche",
+  "nikhonj"
 ] as const;
 
 const HIGH_KEYWORDS = [
@@ -40,6 +45,10 @@ const MEDIUM_KEYWORDS = [
   "jol",
   "shelter"
 ] as const;
+
+const STUCK_OR_STRANDED_RE = /\b(?:stuck|stranded)\b/i;
+const ROOF_SURFACE_RE = /\b(?:roof|chad|chhat|terrace)\b/i;
+const WATER_PRESENT_RE = /\b(?:water|flood|jol|jal|pani|dube)\b|জল|पानी/iu;
 
 function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -82,6 +91,16 @@ export function ruleBasedReport(id: string, text: string): ExtractedReport {
   const criticalMatches = findMatches(normalizedText, CRITICAL_KEYWORDS);
   const highMatches = findMatches(normalizedText, HIGH_KEYWORDS);
   const mediumMatches = findMatches(normalizedText, MEDIUM_KEYWORDS);
+
+  const stuckOnRoof =
+    STUCK_OR_STRANDED_RE.test(normalizedText) && ROOF_SURFACE_RE.test(normalizedText);
+  if (stuckOnRoof) {
+    if (WATER_PRESENT_RE.test(normalizedText)) {
+      criticalMatches.push("stuck on roof + water");
+    } else {
+      highMatches.push("stuck on roof");
+    }
+  }
 
   let urgency: ExtractedReport["urgency"] = "low";
   if (criticalMatches.length > 0) {

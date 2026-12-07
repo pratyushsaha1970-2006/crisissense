@@ -88,6 +88,21 @@ describe("POST /api/triage", () => {
             modelUsed: "gemini-2.5-flash"
           };
         }
+        if (args.user.includes("<incidents>")) {
+          return {
+            text: JSON.stringify({
+              plans: [
+                {
+                  id: "m1",
+                  suggestions: [
+                    { unitId: "water_rescue_boat", rationale: "Water rescue needed." }
+                  ]
+                }
+              ]
+            }),
+            modelUsed: "gemini-2.5-flash"
+          };
+        }
         return {
           text: JSON.stringify({
             reports: [
@@ -132,7 +147,7 @@ describe("POST /api/triage", () => {
     expect(body.results).toHaveLength(1);
     expect(body.results[0].source).toBe("ai");
     expect(body.results[0].originalText).toContain("[PHONE]");
-    expect(body.results[0].trace).toHaveLength(3);
+    expect(body.results[0].trace).toHaveLength(5);
     expect(JSON.stringify(body)).not.toContain(phone);
     expect(JSON.stringify(body)).not.toContain("98765");
     const extractorPrompts = seenPrompts.filter((p) => p.user.includes("<message id="));
@@ -162,6 +177,21 @@ describe("POST /api/triage", () => {
         return {
           text: JSON.stringify({
             audits: [{ id: "m1", verdict: "pass", issues: [] }]
+          }),
+          modelUsed: "gemini-2.5-flash"
+        };
+      }
+      if (args.user.includes("<incidents>")) {
+        return {
+          text: JSON.stringify({
+            plans: [
+              {
+                id: "m1",
+                suggestions: [
+                  { unitId: "water_rescue_boat", rationale: "Water rescue needed." }
+                ]
+              }
+            ]
           }),
           modelUsed: "gemini-2.5-flash"
         };
@@ -196,7 +226,7 @@ describe("POST /api/triage", () => {
       .send({ messages: ["2 people trapped at Haldia dock"] });
     expect(firstRes.status).toBe(200);
     const callsAfterFirst = generateJson.mock.calls.length;
-    expect(callsAfterFirst).toBe(3);
+    expect(callsAfterFirst).toBe(4);
     expect((firstRes.body as TriageApiResponseBody).meta.cached).toBe(0);
 
     const secondRes = await request(app)
@@ -437,6 +467,20 @@ describe("POST /api/triage", () => {
           return {
             text: JSON.stringify({
               audits: [{ id: "m1", verdict: "pass", issues: [] }]
+            })
+          };
+        }
+        if (contents.includes("<incidents>")) {
+          return {
+            text: JSON.stringify({
+              plans: [
+                {
+                  id: "m1",
+                  suggestions: [
+                    { unitId: "water_rescue_boat", rationale: "Water rescue needed." }
+                  ]
+                }
+              ]
             })
           };
         }

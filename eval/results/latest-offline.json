@@ -1,7 +1,7 @@
 {
   "version": "labelled-set.v1",
   "mode": "offline",
-  "evaluatedAt": "2026-12-07T12:20:40.826Z",
+  "evaluatedAt": "2026-12-07T12:56:18.876Z",
   "meta": {
     "promptVersion": "extractor.v1",
     "aiConfigured": false,
@@ -19,6 +19,16 @@
       "cache": 0
     },
     "Prioritizer": {
+      "ai": 0,
+      "rules": 40,
+      "cache": 0
+    },
+    "Deduper": {
+      "ai": 0,
+      "rules": 40,
+      "cache": 0
+    },
+    "Planner": {
       "ai": 0,
       "rules": 40,
       "cache": 0
@@ -1992,11 +2002,9 @@
         "resourcesNeeded": [],
         "urgency": "critical",
         "confidence": 0.3,
-        "reason": "AI unavailable, rule-based estimate: matched none (life-safety floor: missing at sea)",
+        "reason": "AI unavailable, rule-based estimate: matched ulte geche, nikhonj",
         "evidence": [],
-        "flags": [
-          "insufficient_info"
-        ]
+        "flags": []
       },
       "assertedFacts": 0,
       "score": {

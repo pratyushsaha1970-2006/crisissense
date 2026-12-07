@@ -84,6 +84,17 @@ export interface TraceEntry {
     note?: string;
 }
 
+export interface PlaceRef {
+    key: string;
+    name: string;
+}
+
+export interface ResourceSuggestion {
+    unitId: string;
+    label: string;
+    rationale: string;
+}
+
 /** One card the UI receives. */
 export interface TriageResult {
     id: string; // "m1", "m2", ... in input order
@@ -95,5 +106,11 @@ export interface TriageResult {
     vulnerableGroups: VulnerableGroup[];
     priorityScore: number;
     responseTarget: ResponseTarget;
+    place: PlaceRef | null;
+    placeVerified: boolean;
+    duplicateOf: string | null;
+    duplicates: string[];
+    mergeReason: string | null;
+    suggestions: ResourceSuggestion[];
     trace: TraceEntry[];
 }

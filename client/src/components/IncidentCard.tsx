@@ -127,20 +127,24 @@ function UrgencyIcon({ type }: { type: "alert" | "warning" | "clock" | "info" })
 
 export interface IncidentCardProps {
   item: QueueItem;
+  mergedReports?: readonly QueueItem[];
   onConfirm: (id: string) => void;
   onEdit: (id: string, patch: EditPatch) => void;
   onReject: (id: string) => void;
   onUndoReject: (id: string) => void;
+  onSplit?: (id: string) => void;
   onRetry?: (id: string, text: string) => void | Promise<void>;
   isRetrying?: boolean;
 }
 
 export function IncidentCard({
   item,
+  mergedReports = [],
   onConfirm,
   onEdit,
   onReject,
   onUndoReject,
+  onSplit,
   onRetry,
   isRetrying = false
 }: IncidentCardProps) {
@@ -224,6 +228,12 @@ export function IncidentCard({
               Needs human verification
             </span>
           )}
+
+          {item.duplicates.length > 0 && (
+            <span className="inline-flex items-center rounded-md border border-indigo-400/60 bg-indigo-950/70 px-2.5 py-1 text-xs font-bold text-indigo-100">
+              {1 + item.duplicates.length} reports
+            </span>
+          )}
         </div>
 
         <span className="rounded-md border border-slate-700 bg-slate-950 px-2.5 py-1 text-xs font-medium text-slate-200">
@@ -240,7 +250,10 @@ export function IncidentCard({
           <dt className="text-slate-400">Location:</dt>
           <dd className="text-slate-100">
             {item.report.location ? (
-              item.report.location
+              <span>
+                {item.report.location}
+                {item.place ? ` (${item.place.name}${item.placeVerified ? ", verified" : ""})` : ""}
+              </span>
             ) : (
               <span className="italic text-slate-300">Unknown</span>
             )}
@@ -301,6 +314,55 @@ export function IncidentCard({
           <p className="text-xs text-slate-400">None suggested</p>
         )}
       </div>
+
+      {item.suggestions.length > 0 && (
+        <div className="space-y-1.5">
+          <p className="text-xs font-semibold uppercase tracking-wide text-slate-300">
+            Suggested teams (not dispatched)
+          </p>
+          <ul className="space-y-1.5">
+            {item.suggestions.map((suggestion) => (
+              <li
+                key={suggestion.unitId}
+                className="rounded-lg border border-teal-500/40 bg-teal-950/40 px-3 py-2 text-xs"
+              >
+                <span className="font-semibold text-teal-100">{suggestion.label}</span>
+                <span className="text-slate-300"> — {suggestion.rationale}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {item.duplicates.length > 0 && (
+        <details className="rounded-lg border border-indigo-500/40 bg-indigo-950/30 px-3 py-2 text-sm">
+          <summary className="cursor-pointer font-medium text-indigo-100 py-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">
+            Merged reports ({1 + item.duplicates.length} reports)
+          </summary>
+          <div className="mt-2 space-y-2 border-t border-indigo-500/30 pt-2 text-xs text-slate-200">
+            {item.mergeReason && (
+              <p className="font-semibold text-indigo-200">Merge reason: {item.mergeReason}</p>
+            )}
+            <ul className="list-disc pl-5 space-y-1">
+              {mergedReports.map((merged) => (
+                <li key={merged.id}>
+                  <span className="font-semibold">{merged.id}:</span> {merged.originalText}
+                </li>
+              ))}
+            </ul>
+            {onSplit && (
+              <button
+                type="button"
+                aria-label={`Split merged reports from ${item.id}`}
+                onClick={() => onSplit(item.id)}
+                className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-md border border-indigo-400/60 bg-indigo-900/70 px-3 py-1.5 text-xs font-semibold text-indigo-100 hover:bg-indigo-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"
+              >
+                Split
+              </button>
+            )}
+          </div>
+        </details>
+      )}
 
       {item.vulnerableGroups.length > 0 && (
         <div className="space-y-1.5">

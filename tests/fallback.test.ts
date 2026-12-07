@@ -30,4 +30,18 @@ describe("ruleBasedReport", () => {
     expect(report.flags).toContain("insufficient_info");
     expect(ExtractedReportSchema.safeParse(report).success).toBe(true);
   });
+
+  it('classifies "Same as above, 4 people stuck on roof near Nandigram" as high, and critical when water is mentioned', () => {
+    const roofOnly = ruleBasedReport("m5", "Same as above, 4 people stuck on roof near Nandigram");
+    expect(roofOnly.urgency).toBe("high");
+    expect(roofOnly.peopleCount).toBe(4);
+    expect(ExtractedReportSchema.safeParse(roofOnly).success).toBe(true);
+
+    const roofWithWater = ruleBasedReport(
+      "m6",
+      "Same as above, 4 people stuck on roof near Nandigram, water rising"
+    );
+    expect(roofWithWater.urgency).toBe("critical");
+    expect(ExtractedReportSchema.safeParse(roofWithWater).success).toBe(true);
+  });
 });

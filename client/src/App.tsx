@@ -88,6 +88,10 @@ export default function App() {
     dispatch({ type: "undoReject", id });
   }
 
+  function handleSplit(id: string) {
+    dispatch({ type: "split", id });
+  }
+
   async function handleRetryWithAi(id: string, text: string) {
     setRetryingId(id);
     try {
@@ -158,6 +162,7 @@ export default function App() {
               onEdit={handleEdit}
               onReject={handleReject}
               onUndoReject={handleUndoReject}
+              onSplit={handleSplit}
               onRetry={handleRetryWithAi}
               retryingId={retryingId}
             />

@@ -36,12 +36,22 @@ export interface GeminiClientOptions {
   }) => Promise<{ text?: string }>;
 }
 
+type ModelThinkingPref = { mode: "level"; level: ThinkingLevel } | { mode: "none" };
+
 const MAX_ATTEMPT_TIMEOUT_MS = 20_000;
 const COOLDOWN_429_MS = 60_000;
 const COOLDOWN_503_OR_TIMEOUT_MS = 20_000;
 const FIRST_MODEL_503_RETRY_DELAY_MS = 1_500;
 const FIRST_MODEL_503_MIN_BUDGET_MS = 25_000;
+const COOLDOWN_WAIT_RESERVE_MS = 8_000;
 const DEFAULT_MAX_JITTER_MS = 250;
+
+// Remember working thinking settings per model across the process lifetime.
+const processThinkingPrefs = new Map<string, ModelThinkingPref>();
+
+export function clearModelThinkingCache(): void {
+  processThinkingPrefs.clear();
+}
 
 export function parseModelChain(env: GeminiEnvInput): string[] {
   const fromList = (env.GEMINI_MODELS ?? "")
@@ -178,8 +188,9 @@ export function createGeminiClient(
   const sleep = options.sleep ?? defaultSleep;
   const retry503DelayMs = options.retry503DelayMs ?? FIRST_MODEL_503_RETRY_DELAY_MS;
   const jitterMs = options.jitterMs ?? defaultJitter;
-  const thinkingLevel = resolveThinkingLevel(options.thinking ?? process.env.GEMINI_THINKING);
-  const modelsWithoutThinking = new Set<string>();
+  const defaultThinkingLevel = resolveThinkingLevel(
+    options.thinking ?? process.env.GEMINI_THINKING
+  );
   const modelCooldowns = new Map<string, number>();
 
   async function invokeSingleAttempt(
@@ -187,7 +198,7 @@ export function createGeminiClient(
     args: LlmGenerateJsonArgs,
     attemptTimeoutMs: number,
     includeSchema: boolean,
-    includeThinking: boolean
+    thinkingPref: ModelThinkingPref
   ): Promise<{ text: string }> {
     const attemptController = new AbortController();
     let timedOut = false;
@@ -224,8 +235,8 @@ export function createGeminiClient(
     if (includeSchema) {
       config.responseJsonSchema = args.jsonSchema;
     }
-    if (includeThinking) {
-      config.thinkingConfig = { thinkingLevel };
+    if (thinkingPref.mode === "level") {
+      config.thinkingConfig = { thinkingLevel: thinkingPref.level };
     }
 
     try {
@@ -268,8 +279,8 @@ export function createGeminiClient(
   ): Promise<string> {
     let includeSchema = true;
     let schemaRetried = false;
-    let includeThinking = !modelsWithoutThinking.has(targetModel);
-    let thinkingRetried = false;
+    let thinkingPref: ModelThinkingPref =
+      processThinkingPrefs.get(targetModel) ?? { mode: "level", level: defaultThinkingLevel };
     let firstModel503Retried = false;
     let attemptNumber = 0;
 
@@ -300,8 +311,10 @@ export function createGeminiClient(
           args,
           attemptTimeoutMs,
           includeSchema,
-          includeThinking
+          thinkingPref
         );
+        // Remember the working thinking setting for this model for process lifetime.
+        processThinkingPrefs.set(targetModel, thinkingPref);
         return result.text;
       } catch (err) {
         if (args.signal?.aborted) {
@@ -325,11 +338,21 @@ export function createGeminiClient(
           continue;
         }
 
-        if (!timedOut && includeThinking && !thinkingRetried && isThinkingRejectionError(err)) {
-          console.warn(`[llm] model=${targetModel} thinking rejected, retrying without thinkingConfig`);
-          modelsWithoutThinking.add(targetModel);
-          includeThinking = false;
-          thinkingRetried = true;
+        if (!timedOut && thinkingPref.mode === "level" && isThinkingRejectionError(err)) {
+          if (thinkingPref.level !== ThinkingLevel.LOW) {
+            console.warn(
+              `[llm] model=${targetModel} thinking rejected, retrying with level LOW`
+            );
+            thinkingPref = { mode: "level", level: ThinkingLevel.LOW };
+            processThinkingPrefs.set(targetModel, thinkingPref);
+            continue;
+          }
+
+          console.warn(
+            `[llm] model=${targetModel} thinking rejected, retrying without thinkingConfig`
+          );
+          thinkingPref = { mode: "none" };
+          processThinkingPrefs.set(targetModel, thinkingPref);
           continue;
         }
 
@@ -360,14 +383,33 @@ export function createGeminiClient(
 
   return {
     async generateJson(args: LlmGenerateJsonArgs): Promise<LlmGenerateJsonResult> {
-      const currentTime = now();
-      const eligibleModels = models.filter((m) => (modelCooldowns.get(m) ?? 0) <= currentTime);
+      const startTime = now();
+      const callDeadline = startTime + args.timeoutMs;
+      let eligibleModels = models.filter((m) => (modelCooldowns.get(m) ?? 0) <= startTime);
 
       if (eligibleModels.length === 0) {
-        throw new Error("All Gemini models are in cooldown");
+        const earliestUntil = Math.min(
+          ...models.map((m) => modelCooldowns.get(m) ?? Number.POSITIVE_INFINITY)
+        );
+        const waitMs = Math.max(0, earliestUntil - startTime);
+        const remainingBudget = callDeadline - startTime;
+
+        if (waitMs < remainingBudget - COOLDOWN_WAIT_RESERVE_MS && !args.signal?.aborted) {
+          await sleep(waitMs);
+          if (args.signal?.aborted) {
+            throw args.signal.reason instanceof Error
+              ? args.signal.reason
+              : new Error("Request budget exceeded");
+          }
+          const afterWait = now();
+          eligibleModels = models.filter((m) => (modelCooldowns.get(m) ?? 0) <= afterWait);
+        }
+
+        if (eligibleModels.length === 0) {
+          throw new Error("All Gemini models are in cooldown");
+        }
       }
 
-      const callDeadline = currentTime + args.timeoutMs;
       let lastError: unknown;
 
       for (let i = 0; i < eligibleModels.length; i++) {

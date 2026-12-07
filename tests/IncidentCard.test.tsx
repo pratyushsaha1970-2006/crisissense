@@ -34,9 +34,17 @@ function makeItem(overrides: Partial<QueueItem> = {}): QueueItem {
     vulnerableGroups: [],
     priorityScore: 85,
     responseTarget: "15 min",
+    place: null,
+    placeVerified: false,
+    duplicateOf: null,
+    duplicates: [],
+    mergeReason: null,
+    suggestions: [],
     trace: [
       { agent: "Extractor", version: "v1", source: "rules" },
       { agent: "Prioritizer", version: "v1", source: "rules" },
+      { agent: "Deduper", version: "v1", source: "rules" },
+      { agent: "Planner", version: "v1", source: "rules" },
       { agent: "Auditor", version: "v1", source: "rules" }
     ],
     operatorStatus: "Pending",
@@ -185,9 +193,17 @@ describe("IncidentCard", () => {
       vulnerableGroups: ["elderly"],
       priorityScore: 87,
       responseTarget: "15 min",
+      place: null,
+      placeVerified: false,
+      duplicateOf: null,
+      duplicates: [],
+      mergeReason: null,
+      suggestions: [],
       trace: [
         { agent: "Extractor", version: "v1", source: "rules" },
         { agent: "Prioritizer", version: "v1", source: "rules" },
+        { agent: "Deduper", version: "v1", source: "rules" },
+        { agent: "Planner", version: "v1", source: "rules" },
         { agent: "Auditor", version: "v1", source: "rules" }
       ]
     };
@@ -214,9 +230,17 @@ describe("IncidentCard", () => {
       vulnerableGroups: ["elderly"],
       priorityScore: 93,
       responseTarget: "15 min",
+      place: { key: "haldia", name: "Haldia" },
+      placeVerified: false,
+      duplicateOf: null,
+      duplicates: [],
+      mergeReason: null,
+      suggestions: [],
       trace: [
         { agent: "Extractor", version: "v1", source: "ai", model: "gemini-2.5-flash" },
         { agent: "Prioritizer", version: "v1", source: "ai", model: "gemini-2.5-flash" },
+        { agent: "Deduper", version: "v1", source: "rules" },
+        { agent: "Planner", version: "v1", source: "ai", model: "gemini-2.5-flash" },
         { agent: "Auditor", version: "v1", source: "ai", model: "gemini-2.5-flash", note: "pass" }
       ]
     };

@@ -29,6 +29,12 @@ function makeResult(overrides: Partial<TriageResult> = {}): TriageResult {
     vulnerableGroups: [],
     priorityScore: 68,
     responseTarget: "1 hour",
+    place: { key: "haldia", name: "Haldia" },
+    placeVerified: false,
+    duplicateOf: null,
+    duplicates: [],
+    mergeReason: null,
+    suggestions: [],
     trace: [],
     ...overrides
   };
@@ -120,5 +126,25 @@ describe("queueReducer", () => {
     expect(JSON.stringify(inputResult)).toBe(frozenSnapshot);
     expect(JSON.stringify(state1)).toBe(state1Snapshot);
     expect(state4.items[0]?.report.urgency).toBe("critical");
+  });
+
+  it("split restores merged items and confirm sets placeVerified true", () => {
+    const loaded = queueReducer(initialQueueState, {
+      type: "loaded",
+      results: [
+        makeResult({ id: "m1", duplicates: ["m2"], mergeReason: "same place: Haldia" }),
+        makeResult({ id: "m2", duplicateOf: "m1", mergeReason: "same place: Haldia" })
+      ],
+      meta: META
+    });
+
+    const confirmed = queueReducer(loaded, { type: "confirm", id: "m1" });
+    expect(confirmed.items[0]?.placeVerified).toBe(true);
+
+    const splitState = queueReducer(confirmed, { type: "split", id: "m1" });
+    expect(splitState.items[0]?.duplicates).toEqual([]);
+    expect(splitState.items[0]?.mergeReason).toBeNull();
+    expect(splitState.items[1]?.duplicateOf).toBeNull();
+    expect(splitState.items[1]?.mergeReason).toBeNull();
   });
 });

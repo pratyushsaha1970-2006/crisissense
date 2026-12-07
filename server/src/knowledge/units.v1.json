@@ -1,0 +1,55 @@
+{
+  "version": "units.v1",
+  "units": [
+    {
+      "unitId": "water_rescue_boat",
+      "label": "NDRF/SDRF water rescue boat team",
+      "capabilities": ["water_rescue", "flood_extraction", "trapped_in_water", "capsized_boat"]
+    },
+    {
+      "unitId": "fire_service",
+      "label": "Fire and emergency service",
+      "capabilities": ["firefighting", "structural_rescue", "collapse_extrication"]
+    },
+    {
+      "unitId": "ambulance_108",
+      "label": "108 ambulance (ALS)",
+      "capabilities": ["emergency_medical_transport", "bleeding", "unconscious", "breathing_emergency", "labour_pain", "snake_bite"]
+    },
+    {
+      "unitId": "medical_team",
+      "label": "PHC/district medical team",
+      "capabilities": ["on_site_triage", "chronic_medicine", "oxygen_support", "first_aid"]
+    },
+    {
+      "unitId": "civil_defence_evacuation",
+      "label": "Civil defence evacuation team",
+      "capabilities": ["evacuation", "roof_extraction", "elderly_transport", "crowd_relocation"]
+    },
+    {
+      "unitId": "relief_food",
+      "label": "Relief supplies (dry food)",
+      "capabilities": ["dry_ration", "food_packets", "emergency_nutrition"]
+    },
+    {
+      "unitId": "drinking_water",
+      "label": "Drinking water tanker/packets",
+      "capabilities": ["potable_water", "water_tanker", "oral_rehydration"]
+    },
+    {
+      "unitId": "relief_shelter",
+      "label": "Relief shelter/camp",
+      "capabilities": ["temporary_shelter", "camp_accommodation", "displaced_families"]
+    },
+    {
+      "unitId": "power_crew",
+      "label": "Power utility crew",
+      "capabilities": ["power_restoration", "downed_lines", "generator_support"]
+    },
+    {
+      "unitId": "police_assistance",
+      "label": "Police assistance",
+      "capabilities": ["missing_persons", "traffic_control", "law_and_order"]
+    }
+  ]
+}

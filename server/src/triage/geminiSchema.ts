@@ -93,3 +93,50 @@ export const geminiAuditorSchema = {
     },
     required: ["audits"],
 } as const;
+
+export const geminiDeduperSchema = {
+    type: "object",
+    properties: {
+        verdicts: {
+            type: "array",
+            items: {
+                type: "object",
+                properties: {
+                    pairId: str,
+                    same: { type: "boolean" },
+                    reason: str,
+                },
+                required: ["pairId", "same", "reason"],
+            },
+        },
+    },
+    required: ["verdicts"],
+} as const;
+
+export const geminiPlannerSchema = {
+    type: "object",
+    properties: {
+        plans: {
+            type: "array",
+            items: {
+                type: "object",
+                properties: {
+                    id: str,
+                    suggestions: {
+                        type: "array",
+                        items: {
+                            type: "object",
+                            properties: {
+                                unitId: str,
+                                rationale: str,
+                            },
+                            required: ["unitId", "rationale"],
+                        },
+                    },
+                },
+                required: ["id", "suggestions"],
+            },
+        },
+    },
+    required: ["plans"],
+} as const;

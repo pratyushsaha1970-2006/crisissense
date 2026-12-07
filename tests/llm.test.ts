@@ -1,6 +1,10 @@
 import { ThinkingLevel } from "@google/genai";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { createGeminiClient, parseModelChain } from "../server/src/triage/llm.js";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  clearModelThinkingCache,
+  createGeminiClient,
+  parseModelChain
+} from "../server/src/triage/llm.js";
 
 describe("parseModelChain", () => {
   it('parses comma-separated GEMINI_MODELS like " a, ,b " into ["a", "b"]', () => {
@@ -22,7 +26,12 @@ describe("parseModelChain", () => {
 });
 
 describe("createGeminiClient", () => {
+  beforeEach(() => {
+    clearModelThinkingCache();
+  });
+
   afterEach(() => {
+    clearModelThinkingCache();
     vi.restoreAllMocks();
     vi.useRealTimers();
   });
@@ -294,7 +303,7 @@ describe("createGeminiClient", () => {
     expect(err).toBeInstanceOf(Error);
   });
 
-  it("defaults thinkingConfig to MINIMAL and remembers models that reject thinking with 400", async () => {
+  it("falls back from MINIMAL -> LOW -> no thinkingConfig and remembers working setting per model", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     const sentThinkingLevels: Array<ThinkingLevel | undefined> = [];
     let callCount = 0;
@@ -303,8 +312,8 @@ describe("createGeminiClient", () => {
       generateContent: async ({ config }) => {
         callCount += 1;
         sentThinkingLevels.push(config.thinkingConfig?.thinkingLevel);
-        if (callCount === 1) {
-          throw Object.assign(new Error("thinkingConfig is not supported for this model"), {
+        if (callCount <= 2) {
+          throw Object.assign(new Error("Thinking level MINIMAL/LOW is not supported"), {
             status: 400
           });
         }
@@ -325,6 +334,100 @@ describe("createGeminiClient", () => {
       timeoutMs: 5000
     });
 
-    expect(sentThinkingLevels).toEqual([ThinkingLevel.MINIMAL, undefined, undefined]);
+    // Attempt 1: MINIMAL -> Attempt 2: LOW -> Attempt 3: undefined -> Next call remembers undefined
+    expect(sentThinkingLevels).toEqual([
+      ThinkingLevel.MINIMAL,
+      ThinkingLevel.LOW,
+      undefined,
+      undefined
+    ]);
+  });
+
+  it("remembers LOW when MINIMAL is rejected and LOW succeeds", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const sentThinkingLevels: Array<ThinkingLevel | undefined> = [];
+
+    const client = createGeminiClient("fake-key", ["model-low-only"], {
+      generateContent: async ({ config }) => {
+        const level = config.thinkingConfig?.thinkingLevel;
+        sentThinkingLevels.push(level);
+        if (level === ThinkingLevel.MINIMAL) {
+          throw Object.assign(new Error("Thinking level MINIMAL is not supported"), { status: 400 });
+        }
+        return { text: '{"reports":[]}' };
+      }
+    });
+
+    await client.generateJson({
+      system: "sys",
+      user: "usr",
+      jsonSchema: { type: "object" },
+      timeoutMs: 5000
+    });
+    await client.generateJson({
+      system: "sys",
+      user: "usr",
+      jsonSchema: { type: "object" },
+      timeoutMs: 5000
+    });
+
+    expect(sentThinkingLevels).toEqual([
+      ThinkingLevel.MINIMAL,
+      ThinkingLevel.LOW,
+      ThinkingLevel.LOW
+    ]);
+  });
+
+  it("waits for earliest cooldown when waitMs < remainingBudget - 8s, otherwise fails fast", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    let nowMs = 1_000;
+    const sleepCalls: number[] = [];
+    let failAll = true;
+
+    const client = createGeminiClient("fake-key", ["model-1", "model-2"], {
+      now: () => nowMs,
+      sleep: async (ms) => {
+        sleepCalls.push(ms);
+        nowMs += ms;
+      },
+      generateContent: async () => {
+        if (failAll) {
+          throw Object.assign(new Error("UNAVAILABLE"), { status: 503 });
+        }
+        return { text: '{"reports":[]}' };
+      }
+    });
+
+    // Trip 20s cooldowns on both models
+    await expect(
+      client.generateJson({
+        system: "sys",
+        user: "usr",
+        jsonSchema: { type: "object" },
+        timeoutMs: 5000
+      })
+    ).rejects.toThrow();
+
+    // Budget = 25s (< 20s + 8s = 28s) -> fails fast without sleeping
+    failAll = false;
+    await expect(
+      client.generateJson({
+        system: "sys",
+        user: "usr",
+        jsonSchema: { type: "object" },
+        timeoutMs: 25_000
+      })
+    ).rejects.toThrow("All Gemini models are in cooldown");
+    expect(sleepCalls).toEqual([]);
+
+    // Budget = 35s (> 20s + 8s) -> waits 20s and succeeds
+    const res = await client.generateJson({
+      system: "sys",
+      user: "usr",
+      jsonSchema: { type: "object" },
+      timeoutMs: 35_000
+    });
+    expect(res.modelUsed).toBe("model-1");
+    expect(sleepCalls).toEqual([20_000]);
   });
 });

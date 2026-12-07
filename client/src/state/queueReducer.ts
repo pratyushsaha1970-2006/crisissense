@@ -58,6 +58,7 @@ export type QueueAction =
   | { type: "edit"; id: string; patch: EditPatch }
   | { type: "reject"; id: string }
   | { type: "undoReject"; id: string }
+  | { type: "split"; id: string }
   | { type: "replaceItem"; id: string; result: TriageResult }
   | { type: "announce"; message: string };
 
@@ -101,6 +102,12 @@ function cloneResult(result: TriageResult): QueueItem {
     vulnerableGroups: [...(result.vulnerableGroups ?? [])],
     priorityScore: result.priorityScore ?? DEFAULT_SCORE_BY_URGENCY[result.report.urgency],
     responseTarget: result.responseTarget ?? RESPONSE_TARGETS[result.report.urgency],
+    place: result.place ? { ...result.place } : null,
+    placeVerified: result.placeVerified ?? false,
+    duplicateOf: result.duplicateOf ?? null,
+    duplicates: [...(result.duplicates ?? [])],
+    mergeReason: result.mergeReason ?? null,
+    suggestions: (result.suggestions ?? []).map((s) => ({ ...s })),
     trace: (result.trace ?? []).map((entry) => ({ ...entry })),
     operatorStatus: "Pending"
   };
@@ -132,6 +139,7 @@ export function queueReducer(state: QueueState, action: QueueAction): QueueState
         found = true;
         return {
           ...item,
+          placeVerified: item.place !== null ? true : item.placeVerified,
           operatorStatus: "Confirmed by operator" as const,
           previousStatus: undefined
         };
@@ -166,6 +174,8 @@ export function queueReducer(state: QueueState, action: QueueAction): QueueState
               ? item.priorityScore
               : DEFAULT_SCORE_BY_URGENCY[action.patch.urgency],
           responseTarget: RESPONSE_TARGETS[action.patch.urgency],
+          place: action.patch.location === null ? null : item.place,
+          placeVerified: action.patch.location !== null,
           operatorStatus: "Edited by operator" as const,
           previousStatus: undefined,
           needsVerification: false,
@@ -226,6 +236,37 @@ export function queueReducer(state: QueueState, action: QueueAction): QueueState
         ...state,
         items,
         announcement: `Report ${action.id} restored`
+      };
+    }
+
+    case "split": {
+      const target = state.items.find((item) => item.id === action.id);
+      if (!target || target.duplicates.length === 0) {
+        return state;
+      }
+
+      const items = state.items.map((item) => {
+        if (item.id === action.id) {
+          return {
+            ...item,
+            duplicates: [],
+            mergeReason: null
+          };
+        }
+        if (item.duplicateOf === action.id) {
+          return {
+            ...item,
+            duplicateOf: null,
+            mergeReason: null
+          };
+        }
+        return item;
+      });
+
+      return {
+        ...state,
+        items,
+        announcement: `Split merged reports from ${action.id}`
       };
     }
 

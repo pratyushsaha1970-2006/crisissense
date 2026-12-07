@@ -43,6 +43,12 @@ function makeItem(
           : urgency === "medium"
             ? "4 hours"
             : "12 hours",
+    place: { key: "haldia", name: "Haldia" },
+    placeVerified: false,
+    duplicateOf: null,
+    duplicates: [],
+    mergeReason: null,
+    suggestions: [],
     trace: [],
     operatorStatus: "Pending"
   };

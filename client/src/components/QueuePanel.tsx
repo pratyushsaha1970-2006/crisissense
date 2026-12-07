@@ -23,6 +23,7 @@ export interface QueuePanelProps {
   onEdit: (id: string, patch: EditPatch) => void;
   onReject: (id: string) => void;
   onUndoReject: (id: string) => void;
+  onSplit?: (id: string) => void;
   onRetry?: (id: string, text: string) => void | Promise<void>;
   retryingId?: string | null;
 }
@@ -108,11 +109,22 @@ export function QueuePanel({
   onEdit,
   onReject,
   onUndoReject,
+  onSplit,
   onRetry,
   retryingId = null
 }: QueuePanelProps) {
-  const activeItems = items.filter((item) => item.operatorStatus !== "Rejected");
+  const activeItems = items.filter(
+    (item) => item.operatorStatus !== "Rejected" && item.duplicateOf === null
+  );
   const rejectedItems = items.filter((item) => item.operatorStatus === "Rejected");
+  const mergedByPrimary = new Map<string, QueueItem[]>();
+  for (const item of items) {
+    if (item.duplicateOf !== null) {
+      const list = mergedByPrimary.get(item.duplicateOf) ?? [];
+      list.push(item);
+      mergedByPrimary.set(item.duplicateOf, list);
+    }
+  }
 
   const countsByUrgency: Record<UrgencyLevel, number> = {
     critical: 0,
@@ -179,10 +191,12 @@ export function QueuePanel({
                       <IncidentCard
                         key={item.id}
                         item={item}
+                        mergedReports={mergedByPrimary.get(item.id) ?? []}
                         onConfirm={onConfirm}
                         onEdit={onEdit}
                         onReject={onReject}
                         onUndoReject={onUndoReject}
+                        onSplit={onSplit}
                         onRetry={onRetry}
                         isRetrying={retryingId === item.id}
                       />

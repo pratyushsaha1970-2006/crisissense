@@ -3,7 +3,7 @@ import { AUDIT_ISSUE_TYPES, geminiAuditorSchema } from "../triage/geminiSchema.j
 import { hasNumberInText } from "../triage/groundCheck.js";
 import type { LlmClient } from "../triage/llm.js";
 import { loadPrompt } from "../triage/promptBuilder.js";
-import type { ExtractedReport, TraceEntry } from "../triage/schema.js";
+import type { ExtractedReport, ResourceSuggestion, TraceEntry } from "../triage/schema.js";
 import { hasLifeThreatKeyword } from "./priorityRules.js";
 
 export const name = "auditor";
@@ -39,6 +39,7 @@ export interface AuditorItemInput {
   id: string;
   maskedText: string;
   report: ExtractedReport;
+  suggestions?: readonly ResourceSuggestion[];
 }
 
 export interface AuditorItemOutput {
@@ -72,7 +73,8 @@ export function buildAuditorUserContent(items: readonly AuditorItemInput[]): str
       reason: item.report.reason,
       resourcesNeeded: item.report.resourcesNeeded,
       flags: item.report.flags
-    }
+    },
+    suggestions: item.suggestions ?? []
   }));
 
   const json = escapeTagContent(JSON.stringify(payload));
@@ -81,7 +83,8 @@ export function buildAuditorUserContent(items: readonly AuditorItemInput[]): str
 
 export function runDeterministicAudit(
   maskedText: string,
-  report: ExtractedReport
+  report: ExtractedReport,
+  suggestions: readonly ResourceSuggestion[] = []
 ): AuditIssue[] {
   const issues: AuditIssue[] = [];
 
@@ -98,8 +101,11 @@ export function runDeterministicAudit(
     }
   }
 
-  // 2. fire_service suggested with no fire word in text
-  if (report.resourcesNeeded.includes("fire_service") && !FIRE_WORD_RE.test(maskedText)) {
+  // 2. fire_service suggested (by Extractor or Planner) with no fire word in text
+  const suggestedFire =
+    report.resourcesNeeded.includes("fire_service") ||
+    suggestions.some((s) => s.unitId === "fire_service");
+  if (suggestedFire && !FIRE_WORD_RE.test(maskedText)) {
     issues.push({
       type: "resource_mismatch",
       detail: "fire_service suggested with no fire mentioned in message"
@@ -172,7 +178,11 @@ export async function run(
   }
 
   return items.map((item) => {
-    const deterministicIssues = runDeterministicAudit(item.maskedText, item.report);
+    const deterministicIssues = runDeterministicAudit(
+      item.maskedText,
+      item.report,
+      item.suggestions
+    );
     const aiAudit = aiAuditsById.get(item.id);
     const usedAiForItem = aiAudit !== undefined && aiModelUsed !== undefined;
 
