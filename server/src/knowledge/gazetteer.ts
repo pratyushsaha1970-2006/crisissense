@@ -36,8 +36,27 @@ interface CompiledAlias {
   pattern: RegExp;
 }
 
+const BENGALI_CHAR_RE = /[\u0980-\u09FF]/;
+const LATIN_WORD_RE = /^[a-z\s]+$/i;
+// Keep glued romanized case endings (-e, -te, -er, -r) restricted to aliases strictly longer
+// than 5 letters so 5-letter aliases like "moyna" do not false-match words like "Moynar".
+const MIN_LATIN_GLUED_SUFFIX_LENGTH = 6;
 function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function buildAliasPattern(alias: string): RegExp {
+  const escaped = escapeRegExp(alias);
+  let suffixGroup = "";
+  if (BENGALI_CHAR_RE.test(alias)) {
+    suffixGroup = "(?:তে|ের|এর|ে|র|এ)?";
+  } else if (LATIN_WORD_RE.test(alias) && alias.length >= MIN_LATIN_GLUED_SUFFIX_LENGTH) {
+    suffixGroup = "(?:te|er|e|r)?";
+  }
+  return new RegExp(
+    `(?<![\\p{L}\\p{M}\\p{N}])(${escaped})${suffixGroup}(?![\\p{L}\\p{M}\\p{N}])`,
+    "iu"
+  );
 }
 
 function resolveKnowledgePath(filename: string): string {
@@ -66,10 +85,7 @@ function getCompiledAliases(): readonly CompiledAlias[] {
     for (const rawAlias of place.aliases) {
       const alias = rawAlias.normalize("NFC").trim().toLowerCase();
       if (alias.length === 0) continue;
-      const pattern = new RegExp(
-        `(?<![\\p{L}\\p{M}\\p{N}])${escapeRegExp(alias)}(?![\\p{L}\\p{M}\\p{N}])`,
-        "iu"
-      );
+      const pattern = buildAliasPattern(alias);
       aliases.push({
         place,
         aliasLength: alias.length,
@@ -108,6 +124,28 @@ export function matchPlace(locationText: string | null): PlaceMatch | null {
         lat: entry.place.lat,
         lng: entry.place.lng
       };
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Finds the best-matching gazetteer alias in free text using the same whole-word,
+ * longest-alias-wins rules as `matchPlace`, returning the substring exactly as written
+ * (original case and script) or `null`.
+ */
+export function findPlaceInText(text: string): string | null {
+  const nfcText = text.normalize("NFC");
+  if (nfcText.trim().length === 0) {
+    return null;
+  }
+
+  const aliases = getCompiledAliases();
+  for (const entry of aliases) {
+    const match = entry.pattern.exec(nfcText);
+    if (match?.[1]) {
+      return match[1];
     }
   }
 

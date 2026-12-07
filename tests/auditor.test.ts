@@ -65,6 +65,55 @@ describe("auditor agent", () => {
     );
   });
 
+  it("allows fire_service when message mentions wall collapse", async () => {
+    const outputs = await runAuditor(
+      [
+        makeCase(
+          { resourcesNeeded: ["fire_service", "ambulance"] },
+          "Heavy bleeding after wall collapse near Sutahata market"
+        )
+      ],
+      { llm: null, useAi: false }
+    );
+
+    expect(outputs[0]?.verificationReasons.some((r) => r.includes("resource_mismatch"))).toBe(
+      false
+    );
+  });
+
+  it("flags resource_mismatch when fire_service is suggested for drinking water shortage", async () => {
+    const outputs = await runAuditor(
+      [
+        makeCase(
+          { resourcesNeeded: ["fire_service"] },
+          "Need drinking water packets near Digha"
+        )
+      ],
+      { llm: null, useAi: false }
+    );
+
+    expect(outputs[0]?.needsVerification).toBe(true);
+    expect(outputs[0]?.verificationReasons).toContain(
+      "Auditor: resource_mismatch: fire_service suggested with no fire mentioned in message"
+    );
+  });
+
+  it("allows fire_service when message mentions a fallen tree blocking hospital road", async () => {
+    const outputs = await runAuditor(
+      [
+        makeCase(
+          { resourcesNeeded: ["fire_service", "ambulance"] },
+          "Tree fallen on Tamluk hospital road, ambulance blocked"
+        )
+      ],
+      { llm: null, useAi: false }
+    );
+
+    expect(outputs[0]?.verificationReasons.some((r) => r.includes("resource_mismatch"))).toBe(
+      false
+    );
+  });
+
   it("falls back to deterministic checks with note when AI fails", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     const fakeLlm: LlmClient = {

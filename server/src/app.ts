@@ -72,7 +72,8 @@ export function createApp(deps?: AppDependencies): Express {
 
         const { results, meta } = await triage(parsed.data.messages, llm, {
           circuitBreaker,
-          cache
+          cache,
+          knownIncidents: parsed.data.knownIncidents
         });
         res.status(200).json({ results, meta });
       } catch (error) {

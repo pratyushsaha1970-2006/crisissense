@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { ExtractedReportSchema } from "../server/src/triage/schema.js";
+import {
+  ExtractedReportSchema,
+  TriageRequestSchema
+} from "../server/src/triage/schema.js";
 
 function makeValidReport() {
   return {
@@ -45,5 +48,42 @@ describe("ExtractedReportSchema", () => {
       confidence: 1.5
     });
     expect(result.success).toBe(false);
+  });
+});
+
+describe("TriageRequestSchema knownIncidents", () => {
+  it("accepts up to 20 valid knownIncidents and rejects 21 or invalid ids", () => {
+    const validTwenty = Array.from({ length: 20 }, (_, i) => ({
+      id: `w1-m${i + 1}`,
+      text: `Incident ${i + 1}`
+    }));
+
+    expect(
+      TriageRequestSchema.safeParse({
+        messages: ["Help needed"],
+        knownIncidents: validTwenty
+      }).success
+    ).toBe(true);
+
+    expect(
+      TriageRequestSchema.safeParse({
+        messages: ["Help needed"],
+        knownIncidents: [...validTwenty, { id: "w1-m21", text: "Extra" }]
+      }).success
+    ).toBe(false);
+
+    expect(
+      TriageRequestSchema.safeParse({
+        messages: ["Help needed"],
+        knownIncidents: [{ id: "bad id!", text: "Help" }]
+      }).success
+    ).toBe(false);
+
+    expect(
+      TriageRequestSchema.safeParse({
+        messages: ["Help needed"],
+        knownIncidents: [{ id: "x".repeat(41), text: "Help" }]
+      }).success
+    ).toBe(false);
   });
 });

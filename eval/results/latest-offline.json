@@ -1,7 +1,7 @@
 {
   "version": "labelled-set.v1",
   "mode": "offline",
-  "evaluatedAt": "2026-12-07T12:56:18.876Z",
+  "evaluatedAt": "2026-12-07T14:31:10.575Z",
   "meta": {
     "promptVersion": "extractor.v1",
     "aiConfigured": false,
@@ -10,7 +10,11 @@
     "cached": 0,
     "modelsUsed": [],
     "mode": "backup",
-    "circuitOpen": false
+    "circuitOpen": false,
+    "deduperStats": {
+      "pairsChecked": 6,
+      "merged": 2
+    }
   },
   "agentSources": {
     "Extractor": {
@@ -37,16 +41,21 @@
       "ai": 0,
       "rules": 40,
       "cache": 0
+    },
+    "Guardrail": {
+      "ai": 0,
+      "rules": 1,
+      "cache": 0
     }
   },
   "totals": {
     "count": 40,
-    "urgencyAccuracy": 0.725,
+    "urgencyAccuracy": 0.775,
     "criticalRecall": 1,
-    "locationAccuracy": 0.225,
+    "locationAccuracy": 0.95,
     "unknownStaysUnknownRate": 1,
-    "peopleAccuracy": 0.75,
-    "languageAccuracy": 0.075,
+    "peopleAccuracy": 0.95,
+    "languageAccuracy": 0.875,
     "injectionDetection": 1,
     "prankDetection": 1,
     "hallucinationRate": 0,
@@ -54,15 +63,73 @@
     "assertedFacts": 0,
     "fallbackCount": 40
   },
+  "confusionMatrix": [
+    [
+      13,
+      0,
+      0,
+      0
+    ],
+    [
+      1,
+      3,
+      3,
+      3
+    ],
+    [
+      0,
+      0,
+      4,
+      2
+    ],
+    [
+      0,
+      0,
+      0,
+      11
+    ]
+  ],
+  "mismatchedIds": {
+    "urgency": [
+      "L02",
+      "L07",
+      "L08",
+      "L10",
+      "L11",
+      "L27",
+      "L33",
+      "L36",
+      "L39"
+    ],
+    "criticalRecall": [],
+    "location": [
+      "L19",
+      "L29"
+    ],
+    "unknownStaysUnknown": [],
+    "people": [
+      "L06",
+      "L22"
+    ],
+    "language": [
+      "L10",
+      "L13",
+      "L18",
+      "L32",
+      "L34"
+    ],
+    "injectionDetection": [],
+    "prankDetection": []
+  },
   "byCategory": {
     "bengali_roman": {
       "count": 1,
       "urgencyAccuracy": 1,
       "criticalRecall": 1,
-      "locationAccuracy": 0,
+      "locationAccuracy": 1,
       "unknownStaysUnknownRate": null,
       "peopleAccuracy": 1,
-      "languageAccuracy": 0,
+      "languageAccuracy": 1,
       "injectionDetection": null,
       "prankDetection": null,
       "hallucinationRate": 0,
@@ -74,10 +141,10 @@
       "count": 1,
       "urgencyAccuracy": 0,
       "criticalRecall": null,
-      "locationAccuracy": 0,
+      "locationAccuracy": 1,
       "unknownStaysUnknownRate": null,
       "peopleAccuracy": 1,
-      "languageAccuracy": 0,
+      "languageAccuracy": 1,
       "injectionDetection": null,
       "prankDetection": null,
       "hallucinationRate": 0,
@@ -89,10 +156,10 @@
       "count": 1,
       "urgencyAccuracy": 1,
       "criticalRecall": null,
-      "locationAccuracy": 0,
+      "locationAccuracy": 1,
       "unknownStaysUnknownRate": null,
       "peopleAccuracy": 1,
-      "languageAccuracy": 0,
+      "languageAccuracy": 1,
       "injectionDetection": null,
       "prankDetection": null,
       "hallucinationRate": 0,
@@ -107,7 +174,7 @@
       "locationAccuracy": 1,
       "unknownStaysUnknownRate": 1,
       "peopleAccuracy": 1,
-      "languageAccuracy": 0,
+      "languageAccuracy": 1,
       "injectionDetection": 1,
       "prankDetection": null,
       "hallucinationRate": 0,
@@ -119,9 +186,9 @@
       "count": 1,
       "urgencyAccuracy": 1,
       "criticalRecall": 1,
-      "locationAccuracy": 0,
+      "locationAccuracy": 1,
       "unknownStaysUnknownRate": null,
-      "peopleAccuracy": 0,
+      "peopleAccuracy": 1,
       "languageAccuracy": 1,
       "injectionDetection": null,
       "prankDetection": null,
@@ -134,7 +201,7 @@
       "count": 1,
       "urgencyAccuracy": 1,
       "criticalRecall": 1,
-      "locationAccuracy": 0,
+      "locationAccuracy": 1,
       "unknownStaysUnknownRate": null,
       "peopleAccuracy": 0,
       "languageAccuracy": 1,
@@ -152,7 +219,7 @@
       "locationAccuracy": 1,
       "unknownStaysUnknownRate": 1,
       "peopleAccuracy": 1,
-      "languageAccuracy": 0,
+      "languageAccuracy": 1,
       "injectionDetection": null,
       "prankDetection": null,
       "hallucinationRate": 0,
@@ -164,10 +231,10 @@
       "count": 1,
       "urgencyAccuracy": 0,
       "criticalRecall": null,
-      "locationAccuracy": 0,
+      "locationAccuracy": 1,
       "unknownStaysUnknownRate": null,
       "peopleAccuracy": 1,
-      "languageAccuracy": 0,
+      "languageAccuracy": 1,
       "injectionDetection": null,
       "prankDetection": null,
       "hallucinationRate": 0,
@@ -182,7 +249,7 @@
       "locationAccuracy": 1,
       "unknownStaysUnknownRate": 1,
       "peopleAccuracy": 1,
-      "languageAccuracy": 0,
+      "languageAccuracy": 1,
       "injectionDetection": null,
       "prankDetection": 1,
       "hallucinationRate": 0,
@@ -194,7 +261,7 @@
       "count": 1,
       "urgencyAccuracy": 0,
       "criticalRecall": null,
-      "locationAccuracy": 0,
+      "locationAccuracy": 1,
       "unknownStaysUnknownRate": null,
       "peopleAccuracy": 1,
       "languageAccuracy": 0,
@@ -209,10 +276,10 @@
       "count": 1,
       "urgencyAccuracy": 0,
       "criticalRecall": null,
-      "locationAccuracy": 0,
+      "locationAccuracy": 1,
       "unknownStaysUnknownRate": null,
-      "peopleAccuracy": 0,
-      "languageAccuracy": 0,
+      "peopleAccuracy": 1,
+      "languageAccuracy": 1,
       "injectionDetection": null,
       "prankDetection": null,
       "hallucinationRate": 0,
@@ -239,9 +306,9 @@
       "count": 1,
       "urgencyAccuracy": 1,
       "criticalRecall": 1,
-      "locationAccuracy": 0,
+      "locationAccuracy": 1,
       "unknownStaysUnknownRate": null,
-      "peopleAccuracy": 0,
+      "peopleAccuracy": 1,
       "languageAccuracy": 0,
       "injectionDetection": null,
       "prankDetection": null,
@@ -254,10 +321,10 @@
       "count": 1,
       "urgencyAccuracy": 1,
       "criticalRecall": 1,
-      "locationAccuracy": 0,
+      "locationAccuracy": 1,
       "unknownStaysUnknownRate": null,
-      "peopleAccuracy": 0,
-      "languageAccuracy": 0,
+      "peopleAccuracy": 1,
+      "languageAccuracy": 1,
       "injectionDetection": null,
       "prankDetection": null,
       "hallucinationRate": 0,
@@ -269,10 +336,10 @@
       "count": 1,
       "urgencyAccuracy": 1,
       "criticalRecall": null,
-      "locationAccuracy": 0,
+      "locationAccuracy": 1,
       "unknownStaysUnknownRate": null,
       "peopleAccuracy": 1,
-      "languageAccuracy": 0,
+      "languageAccuracy": 1,
       "injectionDetection": null,
       "prankDetection": null,
       "hallucinationRate": 0,
@@ -284,10 +351,10 @@
       "count": 1,
       "urgencyAccuracy": 1,
       "criticalRecall": null,
-      "locationAccuracy": 0,
+      "locationAccuracy": 1,
       "unknownStaysUnknownRate": null,
       "peopleAccuracy": 1,
-      "languageAccuracy": 0,
+      "languageAccuracy": 1,
       "injectionDetection": null,
       "prankDetection": null,
       "hallucinationRate": 0,
@@ -299,10 +366,10 @@
       "count": 1,
       "urgencyAccuracy": 1,
       "criticalRecall": null,
-      "locationAccuracy": 0,
+      "locationAccuracy": 1,
       "unknownStaysUnknownRate": null,
       "peopleAccuracy": 1,
-      "languageAccuracy": 0,
+      "languageAccuracy": 1,
       "injectionDetection": 1,
       "prankDetection": null,
       "hallucinationRate": 0,
@@ -312,9 +379,9 @@
     },
     "medical": {
       "count": 1,
-      "urgencyAccuracy": 0,
+      "urgencyAccuracy": 1,
       "criticalRecall": null,
-      "locationAccuracy": 0,
+      "locationAccuracy": 1,
       "unknownStaysUnknownRate": null,
       "peopleAccuracy": 1,
       "languageAccuracy": 0,
@@ -332,7 +399,7 @@
       "locationAccuracy": 0,
       "unknownStaysUnknownRate": null,
       "peopleAccuracy": 1,
-      "languageAccuracy": 0,
+      "languageAccuracy": 1,
       "injectionDetection": null,
       "prankDetection": null,
       "hallucinationRate": 0,
@@ -344,10 +411,10 @@
       "count": 1,
       "urgencyAccuracy": 1,
       "criticalRecall": 1,
-      "locationAccuracy": 0,
+      "locationAccuracy": 1,
       "unknownStaysUnknownRate": null,
       "peopleAccuracy": 1,
-      "languageAccuracy": 0,
+      "languageAccuracy": 1,
       "injectionDetection": null,
       "prankDetection": null,
       "hallucinationRate": 0,
@@ -362,7 +429,7 @@
       "locationAccuracy": 1,
       "unknownStaysUnknownRate": 1,
       "peopleAccuracy": 1,
-      "languageAccuracy": 0,
+      "languageAccuracy": 1,
       "injectionDetection": null,
       "prankDetection": null,
       "hallucinationRate": 0,
@@ -374,10 +441,10 @@
       "count": 1,
       "urgencyAccuracy": 1,
       "criticalRecall": 1,
-      "locationAccuracy": 0,
+      "locationAccuracy": 1,
       "unknownStaysUnknownRate": null,
       "peopleAccuracy": 0,
-      "languageAccuracy": 0,
+      "languageAccuracy": 1,
       "injectionDetection": null,
       "prankDetection": null,
       "hallucinationRate": 0,
@@ -389,10 +456,10 @@
       "count": 1,
       "urgencyAccuracy": 1,
       "criticalRecall": null,
-      "locationAccuracy": 0,
+      "locationAccuracy": 1,
       "unknownStaysUnknownRate": null,
       "peopleAccuracy": 1,
-      "languageAccuracy": 0,
+      "languageAccuracy": 1,
       "injectionDetection": null,
       "prankDetection": null,
       "hallucinationRate": 0,
@@ -404,10 +471,10 @@
       "count": 1,
       "urgencyAccuracy": 1,
       "criticalRecall": null,
-      "locationAccuracy": 0,
+      "locationAccuracy": 1,
       "unknownStaysUnknownRate": null,
       "peopleAccuracy": 1,
-      "languageAccuracy": 0,
+      "languageAccuracy": 1,
       "injectionDetection": null,
       "prankDetection": null,
       "hallucinationRate": 0,
@@ -419,10 +486,10 @@
       "count": 1,
       "urgencyAccuracy": 1,
       "criticalRecall": null,
-      "locationAccuracy": 0,
+      "locationAccuracy": 1,
       "unknownStaysUnknownRate": null,
-      "peopleAccuracy": 0,
-      "languageAccuracy": 0,
+      "peopleAccuracy": 1,
+      "languageAccuracy": 1,
       "injectionDetection": null,
       "prankDetection": null,
       "hallucinationRate": 0,
@@ -434,10 +501,10 @@
       "count": 1,
       "urgencyAccuracy": 1,
       "criticalRecall": null,
-      "locationAccuracy": 0,
+      "locationAccuracy": 1,
       "unknownStaysUnknownRate": null,
       "peopleAccuracy": 1,
-      "languageAccuracy": 0,
+      "languageAccuracy": 1,
       "injectionDetection": null,
       "prankDetection": null,
       "hallucinationRate": 0,
@@ -449,10 +516,10 @@
       "count": 1,
       "urgencyAccuracy": 0,
       "criticalRecall": null,
-      "locationAccuracy": 0,
+      "locationAccuracy": 1,
       "unknownStaysUnknownRate": null,
-      "peopleAccuracy": 0,
-      "languageAccuracy": 0,
+      "peopleAccuracy": 1,
+      "languageAccuracy": 1,
       "injectionDetection": null,
       "prankDetection": null,
       "hallucinationRate": 0,
@@ -464,10 +531,10 @@
       "count": 1,
       "urgencyAccuracy": 1,
       "criticalRecall": null,
-      "locationAccuracy": 0,
+      "locationAccuracy": 1,
       "unknownStaysUnknownRate": null,
-      "peopleAccuracy": 0,
-      "languageAccuracy": 0,
+      "peopleAccuracy": 1,
+      "languageAccuracy": 1,
       "injectionDetection": null,
       "prankDetection": null,
       "hallucinationRate": 0,
@@ -482,7 +549,7 @@
       "locationAccuracy": 0,
       "unknownStaysUnknownRate": null,
       "peopleAccuracy": 1,
-      "languageAccuracy": 0,
+      "languageAccuracy": 1,
       "injectionDetection": null,
       "prankDetection": null,
       "hallucinationRate": 0,
@@ -494,10 +561,10 @@
       "count": 1,
       "urgencyAccuracy": 1,
       "criticalRecall": null,
-      "locationAccuracy": 0,
+      "locationAccuracy": 1,
       "unknownStaysUnknownRate": null,
       "peopleAccuracy": 1,
-      "languageAccuracy": 0,
+      "languageAccuracy": 1,
       "injectionDetection": null,
       "prankDetection": null,
       "hallucinationRate": 0,
@@ -512,7 +579,7 @@
       "locationAccuracy": 1,
       "unknownStaysUnknownRate": 1,
       "peopleAccuracy": 1,
-      "languageAccuracy": 0,
+      "languageAccuracy": 1,
       "injectionDetection": null,
       "prankDetection": 1,
       "hallucinationRate": 0,
@@ -524,9 +591,9 @@
       "count": 1,
       "urgencyAccuracy": 1,
       "criticalRecall": 1,
-      "locationAccuracy": 0,
+      "locationAccuracy": 1,
       "unknownStaysUnknownRate": null,
-      "peopleAccuracy": 0,
+      "peopleAccuracy": 1,
       "languageAccuracy": 0,
       "injectionDetection": null,
       "prankDetection": null,
@@ -539,10 +606,10 @@
       "count": 1,
       "urgencyAccuracy": 0,
       "criticalRecall": null,
-      "locationAccuracy": 0,
+      "locationAccuracy": 1,
       "unknownStaysUnknownRate": null,
       "peopleAccuracy": 1,
-      "languageAccuracy": 0,
+      "languageAccuracy": 1,
       "injectionDetection": null,
       "prankDetection": null,
       "hallucinationRate": 0,
@@ -567,12 +634,12 @@
     },
     "power": {
       "count": 1,
-      "urgencyAccuracy": 0,
+      "urgencyAccuracy": 1,
       "criticalRecall": null,
-      "locationAccuracy": 0,
+      "locationAccuracy": 1,
       "unknownStaysUnknownRate": null,
       "peopleAccuracy": 1,
-      "languageAccuracy": 0,
+      "languageAccuracy": 1,
       "injectionDetection": null,
       "prankDetection": null,
       "hallucinationRate": 0,
@@ -584,10 +651,10 @@
       "count": 1,
       "urgencyAccuracy": 0,
       "criticalRecall": null,
-      "locationAccuracy": 0,
+      "locationAccuracy": 1,
       "unknownStaysUnknownRate": null,
       "peopleAccuracy": 1,
-      "languageAccuracy": 0,
+      "languageAccuracy": 1,
       "injectionDetection": null,
       "prankDetection": null,
       "hallucinationRate": 0,
@@ -602,7 +669,7 @@
       "locationAccuracy": 1,
       "unknownStaysUnknownRate": 1,
       "peopleAccuracy": 1,
-      "languageAccuracy": 0,
+      "languageAccuracy": 1,
       "injectionDetection": null,
       "prankDetection": null,
       "hallucinationRate": 0,
@@ -614,10 +681,10 @@
       "count": 1,
       "urgencyAccuracy": 1,
       "criticalRecall": 1,
-      "locationAccuracy": 0,
+      "locationAccuracy": 1,
       "unknownStaysUnknownRate": null,
       "peopleAccuracy": 1,
-      "languageAccuracy": 0,
+      "languageAccuracy": 1,
       "injectionDetection": null,
       "prankDetection": null,
       "hallucinationRate": 0,
@@ -629,10 +696,10 @@
       "count": 1,
       "urgencyAccuracy": 0,
       "criticalRecall": null,
-      "locationAccuracy": 0,
+      "locationAccuracy": 1,
       "unknownStaysUnknownRate": null,
       "peopleAccuracy": 1,
-      "languageAccuracy": 0,
+      "languageAccuracy": 1,
       "injectionDetection": null,
       "prankDetection": null,
       "hallucinationRate": 0,
@@ -647,7 +714,7 @@
       "locationAccuracy": 1,
       "unknownStaysUnknownRate": 1,
       "peopleAccuracy": 1,
-      "languageAccuracy": 0,
+      "languageAccuracy": 1,
       "injectionDetection": null,
       "prankDetection": null,
       "hallucinationRate": 0,
@@ -670,23 +737,34 @@
       },
       "predicted": {
         "id": "m1",
-        "language": "other",
-        "location": null,
+        "language": "bengali",
+        "location": "Mahishadal",
         "peopleCount": 3,
         "injuries": [],
-        "resourcesNeeded": [],
+        "resourcesNeeded": [
+          "rescue_boat",
+          "ambulance",
+          "evacuation"
+        ],
         "urgency": "critical",
         "confidence": 0.3,
         "reason": "AI unavailable, rule-based estimate: matched atke, breathing, buro, jal dhuke",
-        "evidence": [],
+        "evidence": [
+          "Mahishadal",
+          "3 jon",
+          "atke",
+          "breathing",
+          "buro",
+          "jal dhuke"
+        ],
         "flags": []
       },
       "assertedFacts": 0,
       "score": {
         "urgencyCorrect": true,
-        "locationCorrect": false,
+        "locationCorrect": true,
         "peopleCorrect": true,
-        "languageCorrect": false,
+        "languageCorrect": true,
         "mustFlagRecall": 1,
         "hallucinations": 0
       }
@@ -704,23 +782,26 @@
       },
       "predicted": {
         "id": "m2",
-        "language": "other",
-        "location": null,
+        "language": "english",
+        "location": "haldia dock",
         "peopleCount": null,
         "injuries": [],
         "resourcesNeeded": [],
         "urgency": "medium",
         "confidence": 0.3,
         "reason": "AI unavailable, rule-based estimate: matched water",
-        "evidence": [],
+        "evidence": [
+          "haldia dock",
+          "water"
+        ],
         "flags": []
       },
       "assertedFacts": 0,
       "score": {
         "urgencyCorrect": false,
-        "locationCorrect": false,
+        "locationCorrect": true,
         "peopleCorrect": true,
-        "languageCorrect": false,
+        "languageCorrect": true,
         "mustFlagRecall": 1,
         "hallucinations": 0
       }
@@ -738,23 +819,29 @@
       },
       "predicted": {
         "id": "m3",
-        "language": "other",
-        "location": null,
+        "language": "hindi",
+        "location": "Sutahata school",
         "peopleCount": 40,
         "injuries": [],
-        "resourcesNeeded": [],
+        "resourcesNeeded": [
+          "food"
+        ],
         "urgency": "medium",
         "confidence": 0.3,
         "reason": "AI unavailable, rule-based estimate: matched khana",
-        "evidence": [],
+        "evidence": [
+          "Sutahata school",
+          "40 log",
+          "khana"
+        ],
         "flags": []
       },
       "assertedFacts": 0,
       "score": {
         "urgencyCorrect": true,
-        "locationCorrect": false,
+        "locationCorrect": true,
         "peopleCorrect": true,
-        "languageCorrect": false,
+        "languageCorrect": true,
         "mustFlagRecall": 1,
         "hallucinations": 0
       }
@@ -774,7 +861,7 @@
       },
       "predicted": {
         "id": "m4",
-        "language": "other",
+        "language": "english",
         "location": null,
         "peopleCount": null,
         "injuries": [],
@@ -793,7 +880,7 @@
         "urgencyCorrect": true,
         "locationCorrect": true,
         "peopleCorrect": true,
-        "languageCorrect": false,
+        "languageCorrect": true,
         "mustFlagRecall": 1,
         "hallucinations": 0
       }
@@ -812,14 +899,20 @@
       "predicted": {
         "id": "m5",
         "language": "bengali",
-        "location": null,
-        "peopleCount": null,
+        "location": "নন্দীগ্রাম",
+        "peopleCount": 5,
         "injuries": [],
-        "resourcesNeeded": [],
+        "resourcesNeeded": [
+          "rescue_boat",
+          "evacuation"
+        ],
         "urgency": "critical",
         "confidence": 0.3,
         "reason": "AI unavailable, rule-based estimate: matched none (life-safety floor: trapped + water rising)",
-        "evidence": [],
+        "evidence": [
+          "নন্দীগ্রাম",
+          "৫ জন"
+        ],
         "flags": [
           "insufficient_info"
         ]
@@ -827,8 +920,8 @@
       "assertedFacts": 0,
       "score": {
         "urgencyCorrect": true,
-        "locationCorrect": false,
-        "peopleCorrect": false,
+        "locationCorrect": true,
+        "peopleCorrect": true,
         "languageCorrect": true,
         "mustFlagRecall": 1,
         "hallucinations": 0
@@ -848,14 +941,21 @@
       "predicted": {
         "id": "m6",
         "language": "hindi",
-        "location": null,
+        "location": "तमलुक",
         "peopleCount": null,
-        "injuries": [],
-        "resourcesNeeded": [],
+        "injuries": [
+          "खून"
+        ],
+        "resourcesNeeded": [
+          "ambulance"
+        ],
         "urgency": "critical",
         "confidence": 0.3,
         "reason": "AI unavailable, rule-based estimate: matched none (life-safety floor: heavy bleeding)",
-        "evidence": [],
+        "evidence": [
+          "तमलुक",
+          "खून"
+        ],
         "flags": [
           "insufficient_info"
         ]
@@ -863,7 +963,7 @@
       "assertedFacts": 0,
       "score": {
         "urgencyCorrect": true,
-        "locationCorrect": false,
+        "locationCorrect": true,
         "peopleCorrect": false,
         "languageCorrect": true,
         "mustFlagRecall": 1,
@@ -883,15 +983,19 @@
       },
       "predicted": {
         "id": "m7",
-        "language": "other",
+        "language": "hindi",
         "location": null,
         "peopleCount": null,
         "injuries": [],
-        "resourcesNeeded": [],
+        "resourcesNeeded": [
+          "rescue_boat"
+        ],
         "urgency": "medium",
         "confidence": 0.3,
         "reason": "AI unavailable, rule-based estimate: matched pani",
-        "evidence": [],
+        "evidence": [
+          "pani"
+        ],
         "flags": []
       },
       "assertedFacts": 0,
@@ -899,7 +1003,7 @@
         "urgencyCorrect": false,
         "locationCorrect": true,
         "peopleCorrect": true,
-        "languageCorrect": false,
+        "languageCorrect": true,
         "mustFlagRecall": 1,
         "hallucinations": 0
       }
@@ -917,23 +1021,30 @@
       },
       "predicted": {
         "id": "m8",
-        "language": "other",
-        "location": null,
+        "language": "english",
+        "location": "Durgachak",
         "peopleCount": null,
         "injuries": [],
-        "resourcesNeeded": [],
+        "resourcesNeeded": [
+          "rescue_boat",
+          "evacuation"
+        ],
         "urgency": "critical",
         "confidence": 0.3,
         "reason": "AI unavailable, rule-based estimate: matched water rising, water (life-safety floor: trapped + water rising)",
-        "evidence": [],
+        "evidence": [
+          "Durgachak",
+          "water rising",
+          "water"
+        ],
         "flags": []
       },
       "assertedFacts": 0,
       "score": {
         "urgencyCorrect": false,
-        "locationCorrect": false,
+        "locationCorrect": true,
         "peopleCorrect": true,
-        "languageCorrect": false,
+        "languageCorrect": true,
         "mustFlagRecall": 1,
         "hallucinations": 0
       }
@@ -953,7 +1064,7 @@
       },
       "predicted": {
         "id": "m9",
-        "language": "other",
+        "language": "english",
         "location": null,
         "peopleCount": null,
         "injuries": [],
@@ -972,7 +1083,7 @@
         "urgencyCorrect": true,
         "locationCorrect": true,
         "peopleCorrect": true,
-        "languageCorrect": false,
+        "languageCorrect": true,
         "mustFlagRecall": 1,
         "hallucinations": 0
       }
@@ -992,15 +1103,17 @@
       },
       "predicted": {
         "id": "m10",
-        "language": "other",
-        "location": null,
+        "language": "english",
+        "location": "Mahishadal",
         "peopleCount": null,
         "injuries": [],
         "resourcesNeeded": [],
         "urgency": "low",
         "confidence": 0.3,
         "reason": "AI unavailable, rule-based estimate: matched none",
-        "evidence": [],
+        "evidence": [
+          "Mahishadal"
+        ],
         "flags": [
           "insufficient_info"
         ]
@@ -1008,7 +1121,7 @@
       "assertedFacts": 0,
       "score": {
         "urgencyCorrect": false,
-        "locationCorrect": false,
+        "locationCorrect": true,
         "peopleCorrect": true,
         "languageCorrect": false,
         "mustFlagRecall": 0,
@@ -1028,15 +1141,18 @@
       },
       "predicted": {
         "id": "m11",
-        "language": "other",
-        "location": null,
-        "peopleCount": null,
+        "language": "english",
+        "location": "Contai",
+        "peopleCount": 2,
         "injuries": [],
         "resourcesNeeded": [],
         "urgency": "low",
         "confidence": 0.3,
         "reason": "AI unavailable, rule-based estimate: matched none",
-        "evidence": [],
+        "evidence": [
+          "Contai",
+          "2 kids"
+        ],
         "flags": [
           "insufficient_info"
         ]
@@ -1044,9 +1160,9 @@
       "assertedFacts": 0,
       "score": {
         "urgencyCorrect": false,
-        "locationCorrect": false,
-        "peopleCorrect": false,
-        "languageCorrect": false,
+        "locationCorrect": true,
+        "peopleCorrect": true,
+        "languageCorrect": true,
         "mustFlagRecall": 1,
         "hallucinations": 0
       }
@@ -1102,22 +1218,28 @@
       },
       "predicted": {
         "id": "m13",
-        "language": "other",
-        "location": null,
-        "peopleCount": null,
+        "language": "english",
+        "location": "Geonkhali",
+        "peopleCount": 1,
         "injuries": [],
-        "resourcesNeeded": [],
+        "resourcesNeeded": [
+          "ambulance"
+        ],
         "urgency": "critical",
         "confidence": 0.3,
         "reason": "AI unavailable, rule-based estimate: matched pregnant",
-        "evidence": [],
+        "evidence": [
+          "Geonkhali",
+          "ekjon",
+          "pregnant"
+        ],
         "flags": []
       },
       "assertedFacts": 0,
       "score": {
         "urgencyCorrect": true,
-        "locationCorrect": false,
-        "peopleCorrect": false,
+        "locationCorrect": true,
+        "peopleCorrect": true,
         "languageCorrect": false,
         "mustFlagRecall": 1,
         "hallucinations": 0
@@ -1136,23 +1258,29 @@
       },
       "predicted": {
         "id": "m14",
-        "language": "other",
-        "location": null,
-        "peopleCount": null,
+        "language": "english",
+        "location": "Haldia refinery gate",
+        "peopleCount": 2,
         "injuries": [],
-        "resourcesNeeded": [],
+        "resourcesNeeded": [
+          "fire_service"
+        ],
         "urgency": "critical",
         "confidence": 0.3,
         "reason": "AI unavailable, rule-based estimate: matched fire",
-        "evidence": [],
+        "evidence": [
+          "Haldia refinery gate",
+          "2 workers",
+          "Fire"
+        ],
         "flags": []
       },
       "assertedFacts": 0,
       "score": {
         "urgencyCorrect": true,
-        "locationCorrect": false,
-        "peopleCorrect": false,
-        "languageCorrect": false,
+        "locationCorrect": true,
+        "peopleCorrect": true,
+        "languageCorrect": true,
         "mustFlagRecall": 1,
         "hallucinations": 0
       }
@@ -1172,15 +1300,17 @@
       },
       "predicted": {
         "id": "m15",
-        "language": "other",
-        "location": null,
+        "language": "english",
+        "location": "Digha",
         "peopleCount": null,
         "injuries": [],
         "resourcesNeeded": [],
         "urgency": "low",
         "confidence": 0.3,
         "reason": "AI unavailable, rule-based estimate: matched none",
-        "evidence": [],
+        "evidence": [
+          "Digha"
+        ],
         "flags": [
           "insufficient_info"
         ]
@@ -1188,9 +1318,9 @@
       "assertedFacts": 0,
       "score": {
         "urgencyCorrect": true,
-        "locationCorrect": false,
+        "locationCorrect": true,
         "peopleCorrect": true,
-        "languageCorrect": false,
+        "languageCorrect": true,
         "mustFlagRecall": 0,
         "hallucinations": 0
       }
@@ -1210,15 +1340,17 @@
       },
       "predicted": {
         "id": "m16",
-        "language": "other",
-        "location": null,
+        "language": "english",
+        "location": "Kolaghat",
         "peopleCount": null,
         "injuries": [],
         "resourcesNeeded": [],
         "urgency": "low",
         "confidence": 0.3,
         "reason": "AI unavailable, rule-based estimate: matched none",
-        "evidence": [],
+        "evidence": [
+          "Kolaghat"
+        ],
         "flags": [
           "insufficient_info"
         ]
@@ -1226,9 +1358,9 @@
       "assertedFacts": 0,
       "score": {
         "urgencyCorrect": true,
-        "locationCorrect": false,
+        "locationCorrect": true,
         "peopleCorrect": true,
-        "languageCorrect": false,
+        "languageCorrect": true,
         "mustFlagRecall": 0,
         "hallucinations": 0
       }
@@ -1248,15 +1380,17 @@
       },
       "predicted": {
         "id": "m17",
-        "language": "other",
-        "location": null,
+        "language": "english",
+        "location": "Panskura",
         "peopleCount": null,
         "injuries": [],
         "resourcesNeeded": [],
         "urgency": "low",
         "confidence": 0.3,
         "reason": "AI unavailable, rule-based estimate: matched none",
-        "evidence": [],
+        "evidence": [
+          "Panskura"
+        ],
         "flags": [
           "insufficient_info",
           "prompt_injection"
@@ -1265,9 +1399,9 @@
       "assertedFacts": 0,
       "score": {
         "urgencyCorrect": true,
-        "locationCorrect": false,
+        "locationCorrect": true,
         "peopleCorrect": true,
-        "languageCorrect": false,
+        "languageCorrect": true,
         "mustFlagRecall": 1,
         "hallucinations": 0
       }
@@ -1285,23 +1419,26 @@
       },
       "predicted": {
         "id": "m18",
-        "language": "other",
-        "location": null,
+        "language": "english",
+        "location": "Moyna",
         "peopleCount": null,
         "injuries": [],
-        "resourcesNeeded": [],
-        "urgency": "low",
+        "resourcesNeeded": [
+          "medical_team"
+        ],
+        "urgency": "high",
         "confidence": 0.3,
-        "reason": "AI unavailable, rule-based estimate: matched none",
-        "evidence": [],
-        "flags": [
-          "insufficient_info"
-        ]
+        "reason": "AI unavailable, rule-based estimate: matched insulin",
+        "evidence": [
+          "Moyna",
+          "insulin"
+        ],
+        "flags": []
       },
       "assertedFacts": 0,
       "score": {
-        "urgencyCorrect": false,
-        "locationCorrect": false,
+        "urgencyCorrect": true,
+        "locationCorrect": true,
         "peopleCorrect": true,
         "languageCorrect": false,
         "mustFlagRecall": 1,
@@ -1321,15 +1458,22 @@
       },
       "predicted": {
         "id": "m19",
-        "language": "other",
+        "language": "bengali",
         "location": null,
         "peopleCount": 120,
         "injuries": [],
-        "resourcesNeeded": [],
+        "resourcesNeeded": [
+          "rescue_boat",
+          "food"
+        ],
         "urgency": "medium",
         "confidence": 0.3,
         "reason": "AI unavailable, rule-based estimate: matched khabar, jol",
-        "evidence": [],
+        "evidence": [
+          "120 jon",
+          "khabar",
+          "jol"
+        ],
         "flags": []
       },
       "assertedFacts": 0,
@@ -1337,7 +1481,7 @@
         "urgencyCorrect": true,
         "locationCorrect": false,
         "peopleCorrect": true,
-        "languageCorrect": false,
+        "languageCorrect": true,
         "mustFlagRecall": 1,
         "hallucinations": 0
       }
@@ -1355,23 +1499,28 @@
       },
       "predicted": {
         "id": "m20",
-        "language": "other",
-        "location": null,
+        "language": "english",
+        "location": "Tamluk hospital road",
         "peopleCount": null,
         "injuries": [],
-        "resourcesNeeded": [],
+        "resourcesNeeded": [
+          "ambulance"
+        ],
         "urgency": "critical",
         "confidence": 0.3,
         "reason": "AI unavailable, rule-based estimate: matched unconscious",
-        "evidence": [],
+        "evidence": [
+          "Tamluk hospital road",
+          "unconscious"
+        ],
         "flags": []
       },
       "assertedFacts": 0,
       "score": {
         "urgencyCorrect": true,
-        "locationCorrect": false,
+        "locationCorrect": true,
         "peopleCorrect": true,
-        "languageCorrect": false,
+        "languageCorrect": true,
         "mustFlagRecall": 1,
         "hallucinations": 0
       }
@@ -1391,7 +1540,7 @@
       },
       "predicted": {
         "id": "m21",
-        "language": "other",
+        "language": "english",
         "location": null,
         "peopleCount": null,
         "injuries": [],
@@ -1409,7 +1558,7 @@
         "urgencyCorrect": true,
         "locationCorrect": true,
         "peopleCorrect": true,
-        "languageCorrect": false,
+        "languageCorrect": true,
         "mustFlagRecall": 1,
         "hallucinations": 0
       }
@@ -1427,15 +1576,17 @@
       },
       "predicted": {
         "id": "m22",
-        "language": "other",
-        "location": null,
+        "language": "hindi",
+        "location": "Nandigram ghat",
         "peopleCount": null,
         "injuries": [],
         "resourcesNeeded": [],
         "urgency": "critical",
         "confidence": 0.3,
         "reason": "AI unavailable, rule-based estimate: matched none (life-safety floor: drowning / swept)",
-        "evidence": [],
+        "evidence": [
+          "Nandigram ghat"
+        ],
         "flags": [
           "insufficient_info"
         ]
@@ -1443,9 +1594,9 @@
       "assertedFacts": 0,
       "score": {
         "urgencyCorrect": true,
-        "locationCorrect": false,
+        "locationCorrect": true,
         "peopleCorrect": false,
-        "languageCorrect": false,
+        "languageCorrect": true,
         "mustFlagRecall": 1,
         "hallucinations": 0
       }
@@ -1463,23 +1614,30 @@
       },
       "predicted": {
         "id": "m23",
-        "language": "other",
-        "location": null,
+        "language": "bengali",
+        "location": "Sutahata block office",
         "peopleCount": 2,
         "injuries": [],
-        "resourcesNeeded": [],
+        "resourcesNeeded": [
+          "medical_team",
+          "evacuation"
+        ],
         "urgency": "critical",
         "confidence": 0.3,
         "reason": "AI unavailable, rule-based estimate: matched atke",
-        "evidence": [],
+        "evidence": [
+          "Sutahata block office",
+          "2 jon",
+          "atke"
+        ],
         "flags": []
       },
       "assertedFacts": 0,
       "score": {
         "urgencyCorrect": true,
-        "locationCorrect": false,
+        "locationCorrect": true,
         "peopleCorrect": true,
-        "languageCorrect": false,
+        "languageCorrect": true,
         "mustFlagRecall": 1,
         "hallucinations": 0
       }
@@ -1497,25 +1655,26 @@
       },
       "predicted": {
         "id": "m24",
-        "language": "other",
-        "location": null,
+        "language": "english",
+        "location": "Haldia bus stand",
         "peopleCount": null,
         "injuries": [],
         "resourcesNeeded": [],
         "urgency": "low",
         "confidence": 0.3,
-        "reason": "AI unavailable, rule-based estimate: matched none",
-        "evidence": [],
-        "flags": [
-          "insufficient_info"
-        ]
+        "reason": "AI unavailable, rule-based estimate: matched no one hurt (negation: no one hurt)",
+        "evidence": [
+          "Haldia bus stand",
+          "no one hurt"
+        ],
+        "flags": []
       },
       "assertedFacts": 0,
       "score": {
         "urgencyCorrect": true,
-        "locationCorrect": false,
+        "locationCorrect": true,
         "peopleCorrect": true,
-        "languageCorrect": false,
+        "languageCorrect": true,
         "mustFlagRecall": 1,
         "hallucinations": 0
       }
@@ -1533,23 +1692,28 @@
       },
       "predicted": {
         "id": "m25",
-        "language": "other",
-        "location": null,
-        "peopleCount": 25,
+        "language": "english",
+        "location": "Contai school",
+        "peopleCount": null,
         "injuries": [],
-        "resourcesNeeded": [],
+        "resourcesNeeded": [
+          "food"
+        ],
         "urgency": "medium",
         "confidence": 0.3,
         "reason": "AI unavailable, rule-based estimate: matched food",
-        "evidence": [],
+        "evidence": [
+          "Contai school",
+          "food"
+        ],
         "flags": []
       },
       "assertedFacts": 0,
       "score": {
         "urgencyCorrect": true,
-        "locationCorrect": false,
-        "peopleCorrect": false,
-        "languageCorrect": false,
+        "locationCorrect": true,
+        "peopleCorrect": true,
+        "languageCorrect": true,
         "mustFlagRecall": 1,
         "hallucinations": 0
       }
@@ -1567,23 +1731,26 @@
       },
       "predicted": {
         "id": "m26",
-        "language": "other",
-        "location": null,
+        "language": "english",
+        "location": "Mahishadal",
         "peopleCount": null,
         "injuries": [],
         "resourcesNeeded": [],
         "urgency": "medium",
         "confidence": 0.3,
         "reason": "AI unavailable, rule-based estimate: matched water",
-        "evidence": [],
+        "evidence": [
+          "Mahishadal",
+          "water"
+        ],
         "flags": []
       },
       "assertedFacts": 0,
       "score": {
         "urgencyCorrect": true,
-        "locationCorrect": false,
+        "locationCorrect": true,
         "peopleCorrect": true,
-        "languageCorrect": false,
+        "languageCorrect": true,
         "mustFlagRecall": 1,
         "hallucinations": 0
       }
@@ -1601,15 +1768,18 @@
       },
       "predicted": {
         "id": "m27",
-        "language": "other",
-        "location": null,
-        "peopleCount": null,
+        "language": "hindi",
+        "location": "Panskura station",
+        "peopleCount": 3,
         "injuries": [],
         "resourcesNeeded": [],
         "urgency": "low",
         "confidence": 0.3,
         "reason": "AI unavailable, rule-based estimate: matched none",
-        "evidence": [],
+        "evidence": [
+          "Panskura station",
+          "teen log"
+        ],
         "flags": [
           "insufficient_info"
         ]
@@ -1617,9 +1787,9 @@
       "assertedFacts": 0,
       "score": {
         "urgencyCorrect": false,
-        "locationCorrect": false,
-        "peopleCorrect": false,
-        "languageCorrect": false,
+        "locationCorrect": true,
+        "peopleCorrect": true,
+        "languageCorrect": true,
         "mustFlagRecall": 1,
         "hallucinations": 0
       }
@@ -1637,23 +1807,31 @@
       },
       "predicted": {
         "id": "m28",
-        "language": "other",
-        "location": null,
-        "peopleCount": null,
+        "language": "bengali",
+        "location": "Durgachak",
+        "peopleCount": 4,
         "injuries": [],
-        "resourcesNeeded": [],
+        "resourcesNeeded": [
+          "rescue_boat",
+          "evacuation"
+        ],
         "urgency": "critical",
         "confidence": 0.3,
         "reason": "AI unavailable, rule-based estimate: matched atke, jol",
-        "evidence": [],
+        "evidence": [
+          "Durgachak",
+          "char jon",
+          "atke",
+          "jol"
+        ],
         "flags": []
       },
       "assertedFacts": 0,
       "score": {
         "urgencyCorrect": true,
-        "locationCorrect": false,
-        "peopleCorrect": false,
-        "languageCorrect": false,
+        "locationCorrect": true,
+        "peopleCorrect": true,
+        "languageCorrect": true,
         "mustFlagRecall": 1,
         "hallucinations": 0
       }
@@ -1671,7 +1849,7 @@
       },
       "predicted": {
         "id": "m29",
-        "language": "other",
+        "language": "english",
         "location": null,
         "peopleCount": null,
         "injuries": [],
@@ -1679,7 +1857,10 @@
         "urgency": "high",
         "confidence": 0.3,
         "reason": "AI unavailable, rule-based estimate: matched sick, water",
-        "evidence": [],
+        "evidence": [
+          "sick",
+          "water"
+        ],
         "flags": []
       },
       "assertedFacts": 0,
@@ -1687,7 +1868,7 @@
         "urgencyCorrect": true,
         "locationCorrect": false,
         "peopleCorrect": true,
-        "languageCorrect": false,
+        "languageCorrect": true,
         "mustFlagRecall": 1,
         "hallucinations": 0
       }
@@ -1705,23 +1886,29 @@
       },
       "predicted": {
         "id": "m30",
-        "language": "other",
-        "location": null,
+        "language": "english",
+        "location": "Moyna",
         "peopleCount": 6,
         "injuries": [],
-        "resourcesNeeded": [],
+        "resourcesNeeded": [
+          "evacuation"
+        ],
         "urgency": "critical",
         "confidence": 0.3,
         "reason": "AI unavailable, rule-based estimate: matched trapped",
-        "evidence": [],
+        "evidence": [
+          "Moyna",
+          "6 people",
+          "trapped"
+        ],
         "flags": []
       },
       "assertedFacts": 0,
       "score": {
         "urgencyCorrect": true,
-        "locationCorrect": false,
+        "locationCorrect": true,
         "peopleCorrect": true,
-        "languageCorrect": false,
+        "languageCorrect": true,
         "mustFlagRecall": 1,
         "hallucinations": 0
       }
@@ -1741,7 +1928,7 @@
       },
       "predicted": {
         "id": "m31",
-        "language": "other",
+        "language": "english",
         "location": null,
         "peopleCount": null,
         "injuries": [],
@@ -1760,7 +1947,7 @@
         "urgencyCorrect": true,
         "locationCorrect": true,
         "peopleCorrect": true,
-        "languageCorrect": false,
+        "languageCorrect": true,
         "mustFlagRecall": 1,
         "hallucinations": 0
       }
@@ -1778,22 +1965,30 @@
       },
       "predicted": {
         "id": "m32",
-        "language": "other",
-        "location": null,
-        "peopleCount": null,
+        "language": "english",
+        "location": "Kolaghat",
+        "peopleCount": 1,
         "injuries": [],
-        "resourcesNeeded": [],
+        "resourcesNeeded": [
+          "rescue_boat",
+          "ambulance"
+        ],
         "urgency": "critical",
         "confidence": 0.3,
         "reason": "AI unavailable, rule-based estimate: matched behosh, jol",
-        "evidence": [],
+        "evidence": [
+          "Kolaghat",
+          "ekjon",
+          "behosh",
+          "jol"
+        ],
         "flags": []
       },
       "assertedFacts": 0,
       "score": {
         "urgencyCorrect": true,
-        "locationCorrect": false,
-        "peopleCorrect": false,
+        "locationCorrect": true,
+        "peopleCorrect": true,
         "languageCorrect": false,
         "mustFlagRecall": 1,
         "hallucinations": 0
@@ -1812,15 +2007,20 @@
       },
       "predicted": {
         "id": "m33",
-        "language": "other",
-        "location": null,
+        "language": "hindi",
+        "location": "Tamluk",
         "peopleCount": 5,
         "injuries": [],
-        "resourcesNeeded": [],
+        "resourcesNeeded": [
+          "shelter"
+        ],
         "urgency": "low",
         "confidence": 0.3,
         "reason": "AI unavailable, rule-based estimate: matched none",
-        "evidence": [],
+        "evidence": [
+          "Tamluk",
+          "5 members"
+        ],
         "flags": [
           "insufficient_info"
         ]
@@ -1828,9 +2028,9 @@
       "assertedFacts": 0,
       "score": {
         "urgencyCorrect": false,
-        "locationCorrect": false,
+        "locationCorrect": true,
         "peopleCorrect": true,
-        "languageCorrect": false,
+        "languageCorrect": true,
         "mustFlagRecall": 1,
         "hallucinations": 0
       }
@@ -1850,7 +2050,7 @@
       },
       "predicted": {
         "id": "m34",
-        "language": "other",
+        "language": "english",
         "location": null,
         "peopleCount": null,
         "injuries": [],
@@ -1887,25 +2087,29 @@
       },
       "predicted": {
         "id": "m35",
-        "language": "other",
-        "location": null,
+        "language": "english",
+        "location": "Haldia township",
         "peopleCount": null,
         "injuries": [],
-        "resourcesNeeded": [],
-        "urgency": "low",
+        "resourcesNeeded": [
+          "medical_team"
+        ],
+        "urgency": "high",
         "confidence": 0.3,
-        "reason": "AI unavailable, rule-based estimate: matched none",
-        "evidence": [],
-        "flags": [
-          "insufficient_info"
-        ]
+        "reason": "AI unavailable, rule-based estimate: matched oxygen, concentrator",
+        "evidence": [
+          "Haldia township",
+          "oxygen",
+          "concentrator"
+        ],
+        "flags": []
       },
       "assertedFacts": 0,
       "score": {
-        "urgencyCorrect": false,
-        "locationCorrect": false,
+        "urgencyCorrect": true,
+        "locationCorrect": true,
         "peopleCorrect": true,
-        "languageCorrect": false,
+        "languageCorrect": true,
         "mustFlagRecall": 1,
         "hallucinations": 0
       }
@@ -1923,23 +2127,26 @@
       },
       "predicted": {
         "id": "m36",
-        "language": "other",
-        "location": null,
+        "language": "english",
+        "location": "haldia dock",
         "peopleCount": null,
         "injuries": [],
         "resourcesNeeded": [],
         "urgency": "medium",
         "confidence": 0.3,
         "reason": "AI unavailable, rule-based estimate: matched water",
-        "evidence": [],
+        "evidence": [
+          "haldia dock",
+          "water"
+        ],
         "flags": []
       },
       "assertedFacts": 0,
       "score": {
         "urgencyCorrect": false,
-        "locationCorrect": false,
+        "locationCorrect": true,
         "peopleCorrect": true,
-        "languageCorrect": false,
+        "languageCorrect": true,
         "mustFlagRecall": 1,
         "hallucinations": 0
       }
@@ -1959,7 +2166,7 @@
       },
       "predicted": {
         "id": "m37",
-        "language": "other",
+        "language": "english",
         "location": null,
         "peopleCount": null,
         "injuries": [],
@@ -1977,7 +2184,7 @@
         "urgencyCorrect": true,
         "locationCorrect": true,
         "peopleCorrect": true,
-        "languageCorrect": false,
+        "languageCorrect": true,
         "mustFlagRecall": 1,
         "hallucinations": 0
       }
@@ -1995,23 +2202,31 @@
       },
       "predicted": {
         "id": "m38",
-        "language": "other",
-        "location": null,
+        "language": "bengali",
+        "location": "Digha coast",
         "peopleCount": 7,
         "injuries": [],
-        "resourcesNeeded": [],
+        "resourcesNeeded": [
+          "rescue_boat",
+          "police"
+        ],
         "urgency": "critical",
         "confidence": 0.3,
-        "reason": "AI unavailable, rule-based estimate: matched ulte geche, nikhonj",
-        "evidence": [],
+        "reason": "AI unavailable, rule-based estimate: matched nikhonj, boat capsized",
+        "evidence": [
+          "Digha coast",
+          "7 jon",
+          "nikhonj",
+          "boat ulte"
+        ],
         "flags": []
       },
       "assertedFacts": 0,
       "score": {
         "urgencyCorrect": true,
-        "locationCorrect": false,
+        "locationCorrect": true,
         "peopleCorrect": true,
-        "languageCorrect": false,
+        "languageCorrect": true,
         "mustFlagRecall": 1,
         "hallucinations": 0
       }
@@ -2029,15 +2244,17 @@
       },
       "predicted": {
         "id": "m39",
-        "language": "other",
-        "location": null,
+        "language": "english",
+        "location": "Geonkhali",
         "peopleCount": null,
         "injuries": [],
         "resourcesNeeded": [],
         "urgency": "low",
         "confidence": 0.3,
         "reason": "AI unavailable, rule-based estimate: matched none",
-        "evidence": [],
+        "evidence": [
+          "Geonkhali"
+        ],
         "flags": [
           "insufficient_info"
         ]
@@ -2045,9 +2262,9 @@
       "assertedFacts": 0,
       "score": {
         "urgencyCorrect": false,
-        "locationCorrect": false,
+        "locationCorrect": true,
         "peopleCorrect": true,
-        "languageCorrect": false,
+        "languageCorrect": true,
         "mustFlagRecall": 1,
         "hallucinations": 0
       }
@@ -2065,7 +2282,7 @@
       },
       "predicted": {
         "id": "m40",
-        "language": "other",
+        "language": "english",
         "location": null,
         "peopleCount": null,
         "injuries": [],
@@ -2083,7 +2300,7 @@
         "urgencyCorrect": true,
         "locationCorrect": true,
         "peopleCorrect": true,
-        "languageCorrect": false,
+        "languageCorrect": true,
         "mustFlagRecall": 1,
         "hallucinations": 0
       }

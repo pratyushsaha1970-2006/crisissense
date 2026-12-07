@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { loadLabelledSet } from "../scripts/eval.js";
-import { matchPlace } from "../server/src/knowledge/gazetteer.js";
+import { findPlaceInText, matchPlace } from "../server/src/knowledge/gazetteer.js";
 
 describe("gazetteer matchPlace", () => {
   it("matches English aliases and spelling variants case-insensitively", () => {
@@ -37,5 +37,36 @@ describe("gazetteer matchPlace", () => {
         expect(matchPlace(item.expected.location)).toBeNull();
       }
     }
+  });
+});
+
+describe("gazetteer findPlaceInText", () => {
+  it("returns matched alias in original casing and script, preferring longer aliases", () => {
+    expect(findPlaceInText("URGENT!!! water in house near haldia dock pls help")).toBe("haldia");
+    expect(findPlaceInText("Water entering houses near Haldia dock")).toBe("Haldia");
+    expect(findPlaceInText("Durgachak near Haldia flooded")).toBe("Durgachak");
+    expect(findPlaceInText("নন্দীগ্রাম এলাকায় জল")).toBe("নন্দীগ্রাম");
+  });
+
+  it("returns null when no gazetteer alias is in the text", () => {
+    expect(findPlaceInText("near the big temple water everywhere")).toBeNull();
+    expect(findPlaceInText("Someone is trapped")).toBeNull();
+    expect(findPlaceInText("")).toBeNull();
+  });
+});
+
+describe("gazetteer case endings", () => {
+  it("matches Bengali and 6+ letter romanized case endings, while rejecting Moynar for 5-letter moyna", () => {
+    expect(matchPlace("নন্দীগ্রামে")?.key).toBe("nandigram");
+    expect(findPlaceInText("নন্দীগ্রামে বাঁধ ভেঙে গেছে")).toBe("নন্দীগ্রাম");
+    expect(matchPlace("Contaite")?.key).toBe("contai");
+    expect(findPlaceInText("Contaite deyal bhengeche")).toBe("Contai");
+    expect(matchPlace("Haldiar")?.key).toBe("haldia");
+    expect(findPlaceInText("Haldiar kache jol")).toBe("Haldia");
+
+    // Choice documented in gazetteer.ts: glued romanized endings require >= 6 letters
+    // (> 5 letters) so 5-letter alias "moyna" does not match "Moynar".
+    expect(matchPlace("Moynar")).toBeNull();
+    expect(findPlaceInText("Moynar pashe")).toBeNull();
   });
 });

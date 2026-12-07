@@ -348,4 +348,25 @@ describe("IncidentCard", () => {
     expect(screen.getAllByText("Haldia dock").length).toBeGreaterThanOrEqual(1);
     expect(screen.queryByRole("button", { name: "Retry report m1 with AI" })).toBeNull();
   });
+
+  it("displays relatedTo notice when AI merge was vetoed", () => {
+    const item = makeItem({
+      relatedTo: ["w2-m1"],
+      relatedReason: "different people count"
+    });
+
+    render(
+      <IncidentCard
+        item={item}
+        onConfirm={vi.fn()}
+        onEdit={vi.fn()}
+        onReject={vi.fn()}
+        onUndoReject={vi.fn()}
+      />
+    );
+
+    expect(
+      screen.getByText("Possibly related to w2-m1, not merged: different people count")
+    ).toBeTruthy();
+  });
 });

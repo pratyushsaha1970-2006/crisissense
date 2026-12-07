@@ -1,6 +1,10 @@
 import { CircuitBreaker } from "../triage/circuitBreaker.js";
 import { geminiExtractorSchema } from "../triage/geminiSchema.js";
-import type { LlmClient } from "../triage/llm.js";
+import {
+  isBreakerFailureError,
+  isRateLimitFailFastError,
+  type LlmClient
+} from "../triage/llm.js";
 import { buildUserContent, loadPrompt, type PromptMessageItem } from "../triage/promptBuilder.js";
 import { type ExtractedReport, ExtractorResponseSchema } from "../triage/schema.js";
 
@@ -29,7 +33,12 @@ export interface ExtractSummary {
   modelsById: Map<string, string>;
   modelsUsed: string[];
   circuitOpen: boolean;
+  skipReason?: string;
 }
+
+type BatchAttemptOutcome =
+  | { ok: true; reports: Map<string, ExtractedReport>; modelUsed: string }
+  | { ok: false; breakerFailure: boolean; rateLimited: boolean; busyModelCount: number };
 
 function formatSafeError(err: unknown): string {
   const errName = err instanceof Error ? err.name : typeof err;
@@ -80,13 +89,13 @@ async function extractBatch(
   llm: LlmClient,
   signal: AbortSignal,
   timeoutMs: number
-): Promise<{ reports: Map<string, ExtractedReport>; modelUsed: string } | null> {
+): Promise<BatchAttemptOutcome> {
   const user = buildUserContent(batch);
   const validIds = new Set(batch.map((item) => item.id));
 
   for (let attempt = 1; attempt <= MAX_PARSE_ATTEMPTS; attempt++) {
     if (signal.aborted) {
-      return null;
+      return { ok: false, breakerFailure: false, rateLimited: false, busyModelCount: 0 };
     }
 
     let rawText: string;
@@ -106,7 +115,19 @@ async function extractBatch(
       console.warn(
         `[extractor] batch=${batchLabel} attempt=${attempt} failed: ${formatSafeError(err)}`
       );
-      return null;
+      const busyCount =
+        typeof err === "object" &&
+        err !== null &&
+        "busyModelCount" in err &&
+        typeof (err as { busyModelCount?: unknown }).busyModelCount === "number"
+          ? ((err as { busyModelCount: number }).busyModelCount)
+          : 2;
+      return {
+        ok: false,
+        breakerFailure: isBreakerFailureError(err),
+        rateLimited: isRateLimitFailFastError(err),
+        busyModelCount: busyCount
+      };
     }
 
     try {
@@ -131,7 +152,7 @@ async function extractBatch(
           byId.set(report.id, report);
         }
       }
-      return { reports: byId, modelUsed };
+      return { ok: true, reports: byId, modelUsed };
     } catch (err) {
       console.warn(
         `[extractor] model=${modelUsed} batch=${batchLabel} attempt=${attempt} failed: ${formatSafeError(err)}`
@@ -139,7 +160,15 @@ async function extractBatch(
     }
   }
 
-  return null;
+  return { ok: false, breakerFailure: false, rateLimited: false, busyModelCount: 0 };
+}
+
+function formatCircuitOpenSkipReason(breaker: CircuitBreaker): string {
+  const failures =
+    typeof breaker.getFailureCount === "function" ? breaker.getFailureCount() : 3;
+  const retryIn =
+    typeof breaker.getRetryAfterSeconds === "function" ? breaker.getRetryAfterSeconds() : 30;
+  return `circuit open (${failures} failed requests, retry in ${retryIn} s)`;
 }
 
 export async function extract(
@@ -153,12 +182,24 @@ export async function extract(
   const seenModels = new Set<string>();
   const circuitBreaker = options.circuitBreaker ?? new CircuitBreaker();
 
-  if (items.length === 0 || circuitBreaker.isOpen()) {
+  if (items.length === 0) {
     return {
       reports,
       modelsById,
       modelsUsed,
       circuitOpen: circuitBreaker.isOpen()
+    };
+  }
+
+  if (circuitBreaker.isOpen()) {
+    const skipReason = formatCircuitOpenSkipReason(circuitBreaker);
+    console.warn(`[extractor] AI skipped: ${skipReason}`);
+    return {
+      reports,
+      modelsById,
+      modelsUsed,
+      circuitOpen: true,
+      skipReason
     };
   }
 
@@ -176,10 +217,10 @@ export async function extract(
   const staggerMs = options.staggerMs ?? (batchDelayMs > 0 ? 0 : STAGGER_MS);
   const concurrency = Math.max(1, options.concurrency ?? MAX_CONCURRENCY);
 
-  const budgetExpiredPromise = new Promise<null>((resolve) => {
+  const budgetExpiredPromise = new Promise<BatchAttemptOutcome>((resolve) => {
     const timer = setTimeout(() => {
       budgetController.abort(new Error(`Triage request budget (${requestBudgetMs}ms) exceeded`));
-      resolve(null);
+      resolve({ ok: false, breakerFailure: true, rateLimited: false, busyModelCount: 0 });
     }, requestBudgetMs);
 
     budgetController.signal.addEventListener("abort", () => clearTimeout(timer), { once: true });
@@ -190,6 +231,12 @@ export async function extract(
   for (let i = 0; i < items.length; i += BATCH_SIZE) {
     batches.push(items.slice(i, i + BATCH_SIZE));
   }
+
+  let requestHadSuccess = false;
+  let requestHadBreakerFailure = false;
+  let requestHadRateLimit = false;
+  let rateLimitBusyCount = 2;
+  let alreadyRecordedFailure = false;
 
   function recordOutcome(outcome: { reports: Map<string, ExtractedReport>; modelUsed: string }): void {
     if (!seenModels.has(outcome.modelUsed)) {
@@ -202,7 +249,7 @@ export async function extract(
     }
   }
 
-  async function runSingleBatch(index: number): Promise<void> {
+  async function runSingleBatch(index: number, isHalfOpenTrial = false): Promise<void> {
     if (index > 0) {
       if (batchDelayMs > 0) {
         const waitMs = Math.min(batchDelayMs, Math.max(0, deadline - now()));
@@ -229,10 +276,19 @@ export async function extract(
       budgetExpiredPromise
     ]);
 
-    if (outcome !== null) {
-      circuitBreaker.recordSuccess();
+    if (outcome.ok) {
+      requestHadSuccess = true;
       recordOutcome(outcome);
+      if (isHalfOpenTrial) {
+        circuitBreaker.recordSuccess();
+      }
       return;
+    }
+
+    let batchBreakerFailure = outcome.breakerFailure;
+    let batchRateLimited = outcome.rateLimited;
+    if (outcome.rateLimited) {
+      rateLimitBusyCount = outcome.busyModelCount;
     }
 
     // Split-on-failure: if a multi-item batch failed on every model and >= 10 s remain, retry 1-by-1 sequentially.
@@ -263,24 +319,42 @@ export async function extract(
           budgetExpiredPromise
         ]);
 
-        if (singleOutcome !== null) {
+        if (singleOutcome.ok) {
           anySingleSucceeded = true;
+          requestHadSuccess = true;
           recordOutcome(singleOutcome);
+        } else {
+          if (singleOutcome.breakerFailure) {
+            batchBreakerFailure = true;
+          }
+          if (singleOutcome.rateLimited) {
+            batchRateLimited = true;
+            rateLimitBusyCount = singleOutcome.busyModelCount;
+          }
         }
       }
 
       if (anySingleSucceeded) {
-        circuitBreaker.recordSuccess();
-      } else {
-        circuitBreaker.recordFailure();
+        if (isHalfOpenTrial) {
+          circuitBreaker.recordSuccess();
+        }
+        return;
       }
-      return;
     }
 
-    circuitBreaker.recordFailure();
+    if (batchBreakerFailure) {
+      requestHadBreakerFailure = true;
+      if (isHalfOpenTrial && !alreadyRecordedFailure) {
+        circuitBreaker.recordFailure();
+        alreadyRecordedFailure = true;
+      }
+    } else if (batchRateLimited) {
+      requestHadRateLimit = true;
+    }
   }
 
   let nextBatchIndex = 0;
+  let halfOpenRateLimitAborted = false;
 
   async function runWorker(): Promise<void> {
     while (true) {
@@ -296,10 +370,13 @@ export async function extract(
   try {
     if (circuitBreaker.getState() === "half-open" && batches.length > 0) {
       nextBatchIndex = 1;
-      await runSingleBatch(0);
+      await runSingleBatch(0, true);
+      if (!requestHadSuccess && requestHadRateLimit && !requestHadBreakerFailure) {
+        halfOpenRateLimitAborted = true;
+      }
     }
 
-    if (!circuitBreaker.isOpen() && nextBatchIndex < batches.length) {
+    if (!circuitBreaker.isOpen() && !halfOpenRateLimitAborted && nextBatchIndex < batches.length) {
       const remainingBatches = batches.length - nextBatchIndex;
       const workerCount = Math.min(concurrency, remainingBatches);
       await Promise.all(Array.from({ length: workerCount }, () => runWorker()));
@@ -308,11 +385,30 @@ export async function extract(
     budgetController.abort();
   }
 
+  // Record at most ONE failure (or success) per request on the circuit breaker.
+  if (requestHadSuccess) {
+    circuitBreaker.recordSuccess();
+  } else if (requestHadBreakerFailure && !alreadyRecordedFailure) {
+    circuitBreaker.recordFailure();
+  }
+
+  let skipReason: string | undefined;
+  const openNow = circuitBreaker.isOpen();
+  if (openNow) {
+    skipReason = formatCircuitOpenSkipReason(circuitBreaker);
+    console.warn(`[extractor] AI skipped: ${skipReason}`);
+  } else if (reports.size === 0 && requestHadRateLimit) {
+    const busyLabel = rateLimitBusyCount === 2 ? "both models busy" : "all models busy";
+    skipReason = `rate limited (${busyLabel})`;
+    console.warn(`[extractor] AI skipped: ${skipReason}`);
+  }
+
   return {
     reports,
     modelsById,
     modelsUsed,
-    circuitOpen: circuitBreaker.isOpen()
+    circuitOpen: openNow,
+    ...(skipReason ? { skipReason } : {})
   };
 }
 

@@ -181,14 +181,17 @@ describe("extract batching, concurrency, circuit breaker, and safe logging", () 
     expect(summary.reports.has("m4")).toBe(true);
   });
 
-  it("opens circuit breaker after 3 failed batches, skips AI while open, half-opens after 60s, and closes on success", async () => {
+  it("counts at most 1 circuit breaker failure per request, opens after 3 failed requests for 30s, does not count 429 rate limits, and closes after 1 trial batch in half-open", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     let nowMs = 10_000;
-    const breaker = new CircuitBreaker({ now: () => nowMs });
-    let shouldFail = true;
+    const breaker = new CircuitBreaker({ failureThreshold: 3, cooldownMs: 30_000, now: () => nowMs });
+    let failureMode: "503" | "429" | "none" = "429";
 
     const generateJson = vi.fn(async (args: LlmGenerateJsonArgs) => {
-      if (shouldFail) {
+      if (failureMode === "429") {
+        throw Object.assign(new Error("RESOURCE_EXHAUSTED"), { status: 429, isRateLimitFailFast: true, busyModelCount: 2 });
+      }
+      if (failureMode === "503") {
         throw Object.assign(new Error("UNAVAILABLE"), { status: 503 });
       }
       const ids = Array.from(args.user.matchAll(/<message id="(m\d+)">/g)).map((m) => m[1]!);
@@ -213,40 +216,71 @@ describe("extract batching, concurrency, circuit breaker, and safe logging", () 
     });
 
     const fakeLlm: LlmClient = { generateJson };
-
-    // 12 messages = 3 batches of 4; budget < 10s prevents split-on-failure; all 3 fail -> circuit opens
     const batchOf12 = Array.from({ length: 12 }, (_, idx) => ({
       id: `m${idx + 1}`,
       text: `help at Haldia ${idx + 1}`
     }));
-    const firstSummary = await extract(batchOf12, fakeLlm, {
+
+    // 1. 429 rate-limit fail-fast does NOT trip circuit breaker, reports rate limited skipReason
+    const rateLimited = await extract(batchOf12, fakeLlm, {
       circuitBreaker: breaker,
       staggerMs: 0,
       requestBudgetMs: 5_000
     });
-    expect(firstSummary.circuitOpen).toBe(true);
-    expect(generateJson).toHaveBeenCalledTimes(3);
+    expect(rateLimited.circuitOpen).toBe(false);
+    expect(rateLimited.skipReason).toBe("rate limited (both models busy)");
+    expect(breaker.getFailureCount()).toBe(0);
 
-    // While open, fake LLM is not called at all
-    const skippedSummary = await extract([{ id: "m1", text: "help at Haldia" }], fakeLlm, {
+    // 2. One 3-batch request failing with 503 counts only 1 failure -> breaker stays closed
+    failureMode = "503";
+    const req1 = await extract(batchOf12, fakeLlm, {
+      circuitBreaker: breaker,
+      staggerMs: 0,
+      requestBudgetMs: 5_000
+    });
+    expect(req1.circuitOpen).toBe(false);
+    expect(breaker.getFailureCount()).toBe(1);
+
+    // 3. Second failed request -> count 2, still closed
+    const req2 = await extract([{ id: "m1", text: "help" }], fakeLlm, {
+      circuitBreaker: breaker,
+      staggerMs: 0,
+      requestBudgetMs: 5_000
+    });
+    expect(req2.circuitOpen).toBe(false);
+    expect(breaker.getFailureCount()).toBe(2);
+
+    // 4. Third failed request -> opens circuit with 30s cooldown
+    const req3 = await extract([{ id: "m1", text: "help" }], fakeLlm, {
+      circuitBreaker: breaker,
+      staggerMs: 0,
+      requestBudgetMs: 5_000
+    });
+    expect(req3.circuitOpen).toBe(true);
+    expect(req3.skipReason).toBe("circuit open (3 failed requests, retry in 30 s)");
+
+    // Advance 12s -> skipped without calling LLM, retry in 18 s
+    nowMs += 12_000;
+    const callsWhileOpen = generateJson.mock.calls.length;
+    const skipped = await extract([{ id: "m1", text: "help" }], fakeLlm, {
       circuitBreaker: breaker,
       staggerMs: 0
     });
-    expect(skippedSummary.circuitOpen).toBe(true);
-    expect(skippedSummary.reports.size).toBe(0);
-    expect(generateJson).toHaveBeenCalledTimes(3);
+    expect(skipped.circuitOpen).toBe(true);
+    expect(skipped.skipReason).toBe("circuit open (3 failed requests, retry in 18 s)");
+    expect(generateJson).toHaveBeenCalledTimes(callsWhileOpen);
 
-    // Advance 60s -> half-open -> succeeds -> closes circuit
-    nowMs += 60_000;
-    shouldFail = false;
-    const recoveredSummary = await extract([{ id: "m1", text: "help at Haldia" }], fakeLlm, {
+    // Advance remaining 18s (30s total) -> half-open -> allows 1 trial batch and closes on success
+    nowMs += 18_000;
+    failureMode = "none";
+    const recovered = await extract(batchOf12, fakeLlm, {
       circuitBreaker: breaker,
       staggerMs: 0
     });
-    expect(recoveredSummary.circuitOpen).toBe(false);
-    expect(recoveredSummary.reports.size).toBe(1);
+    expect(recovered.circuitOpen).toBe(false);
+    expect(recovered.reports.size).toBe(12);
     expect(breaker.getState()).toBe("closed");
-    expect(generateJson).toHaveBeenCalledTimes(4);
+    expect(breaker.getFailureCount()).toBe(0);
   });
 
   it("logs one safe console.warn line with model/batch/attempt/reason without leaking prompt or message text", async () => {
@@ -266,13 +300,16 @@ describe("extract batching, concurrency, circuit breaker, and safe logging", () 
     const secretMessage = "SECRET_CITIZEN_TEXT_DO_NOT_LOG";
     await extract([{ id: "m1", text: secretMessage }], fakeLlm, { requestBudgetMs: 5_000 });
 
-    expect(warnSpy).toHaveBeenCalledTimes(1);
+    expect(warnSpy.mock.calls.length).toBeGreaterThanOrEqual(1);
     const firstLine = String(warnSpy.mock.calls[0]?.[0] ?? "");
     expect(firstLine).toContain("[extractor]");
     expect(firstLine).toContain("attempt=1");
     expect(firstLine).toContain("status=429");
-    expect(firstLine).not.toContain(secretMessage);
-    expect(firstLine).not.toContain("Extractor v1");
+    for (const call of warnSpy.mock.calls) {
+      const line = String(call[0] ?? "");
+      expect(line).not.toContain(secretMessage);
+      expect(line).not.toContain("Extractor v1");
+    }
   });
 
   it("logs only the first 3 Zod issue paths and messages on schema validation failure", async () => {

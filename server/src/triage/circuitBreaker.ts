@@ -7,7 +7,7 @@ export interface CircuitBreakerOptions {
 export type CircuitState = "closed" | "open" | "half-open";
 
 const DEFAULT_FAILURE_THRESHOLD = 3;
-const DEFAULT_COOLDOWN_MS = 60_000;
+const DEFAULT_COOLDOWN_MS = 30_000;
 
 export class CircuitBreaker {
   private readonly failureThreshold: number;
@@ -34,6 +34,21 @@ export class CircuitBreaker {
 
   isOpen(): boolean {
     return this.getState() === "open";
+  }
+
+  getFailureCount(): number {
+    return this.consecutiveFailures;
+  }
+
+  getRetryAfterSeconds(): number {
+    if (this.openedAt === null) {
+      return 0;
+    }
+    const remainingMs = this.cooldownMs - (this.now() - this.openedAt);
+    if (remainingMs <= 0) {
+      return 0;
+    }
+    return Math.ceil(remainingMs / 1000);
   }
 
   recordSuccess(): void {

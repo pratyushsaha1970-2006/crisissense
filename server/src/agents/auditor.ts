@@ -10,7 +10,8 @@ export const name = "auditor";
 export const version = 1;
 
 const AUDITOR_TIMEOUT_MS = 20_000;
-const FIRE_WORD_RE = /\b(?:fire|aag|flame|smoke|burn|burning)\b|আগুন|आग/iu;
+const FIRE_OR_RESCUE_RE =
+  /\b(?:fire|aag|flame|smoke|burn|burning|collapse|collapsed|debris|rubble|wall|building|trapped|rescue|electrocution|sparks|chemical|gas leak|bhenge|chapa|atke|dhas|malba|phanse|tree|fallen\s+tree|ped|gaach|branch|road\s+blocked)\b|আগুন|ভেঙে|ধসে|চাপা|আটকে|গাছ|आग|ढह|गिरा|मलबा|फंसे|चिंगारी|केमिकल|पेड़/iu;
 
 export const AuditIssueSchema = z
   .object({
@@ -105,7 +106,7 @@ export function runDeterministicAudit(
   const suggestedFire =
     report.resourcesNeeded.includes("fire_service") ||
     suggestions.some((s) => s.unitId === "fire_service");
-  if (suggestedFire && !FIRE_WORD_RE.test(maskedText)) {
+  if (suggestedFire && !FIRE_OR_RESCUE_RE.test(maskedText)) {
     issues.push({
       type: "resource_mismatch",
       detail: "fire_service suggested with no fire mentioned in message"

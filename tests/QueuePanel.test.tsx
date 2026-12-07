@@ -185,4 +185,33 @@ describe("QueuePanel", () => {
 
     expect(screen.getByText("AI not configured, rule-based estimates only")).toBeTruthy();
   });
+
+  it("shows batch deduper totals in header and skipReason when AI is skipped", () => {
+    const items: QueueItem[] = [makeItem("m1", "high", true)];
+    const meta: TriageMeta = {
+      promptVersion: "extractor.v1",
+      aiConfigured: true,
+      aiResults: 0,
+      fallbackResults: 1,
+      modelsUsed: [],
+      mode: "backup",
+      circuitOpen: true,
+      skipReason: "circuit open (3 failed requests, retry in 18 s)",
+      deduperStats: { pairsChecked: 4, merged: 3 }
+    };
+
+    render(
+      <QueuePanel
+        items={items}
+        meta={meta}
+        onConfirm={vi.fn()}
+        onEdit={vi.fn()}
+        onReject={vi.fn()}
+        onUndoReject={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText("4 pairs checked, 3 merged")).toBeTruthy();
+    expect(screen.getByText(/circuit open \(3 failed requests, retry in 18 s\)/)).toBeTruthy();
+  });
 });

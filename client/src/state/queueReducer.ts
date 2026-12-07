@@ -33,6 +33,11 @@ export interface TriageMeta {
   modelsUsed: string[];
   mode: "ai" | "partial" | "backup";
   circuitOpen: boolean;
+  skipReason?: string;
+  deduperStats?: {
+    pairsChecked: number;
+    merged: number;
+  };
 }
 
 export interface QueueItem extends TriageResult {
@@ -54,6 +59,7 @@ export interface EditPatch {
 
 export type QueueAction =
   | { type: "loaded"; results: readonly TriageResult[]; meta: TriageMeta }
+  | { type: "appended"; wave: number; results: readonly TriageResult[]; meta: TriageMeta }
   | { type: "confirm"; id: string }
   | { type: "edit"; id: string; patch: EditPatch }
   | { type: "reject"; id: string }
@@ -82,6 +88,10 @@ export function formatStatusBadgeText(meta: TriageMeta): string {
     return `Partial: ${meta.aiResults} of ${total} by AI, rest are rule-based estimates`;
   }
 
+  if (meta.skipReason) {
+    return `Backup mode: ${meta.skipReason}. Showing rule-based estimates. Every card needs human verification.`;
+  }
+
   return "Backup mode: AI busy or unavailable, showing rule-based estimates. Every card needs human verification.";
 }
 
@@ -107,6 +117,8 @@ function cloneResult(result: TriageResult): QueueItem {
     duplicateOf: result.duplicateOf ?? null,
     duplicates: [...(result.duplicates ?? [])],
     mergeReason: result.mergeReason ?? null,
+    relatedTo: [...(result.relatedTo ?? [])],
+    relatedReason: result.relatedReason ?? null,
     suggestions: (result.suggestions ?? []).map((s) => ({ ...s })),
     trace: (result.trace ?? []).map((entry) => ({ ...entry })),
     operatorStatus: "Pending"
@@ -127,6 +139,113 @@ export function queueReducer(state: QueueState, action: QueueAction): QueueState
           modelsUsed: [...action.meta.modelsUsed]
         },
         announcement: `Triage complete: ${criticalCount} critical, ${verificationCount} need verification. ${statusText}`
+      };
+    }
+
+    case "appended": {
+      const prefix = `w${action.wave}-`;
+      const prefixId = (rawId: string): string =>
+        rawId.startsWith(prefix) ? rawId : `${prefix}${rawId}`;
+
+      const existingIds = new Set(state.items.map((item) => item.id));
+      const attachedToExisting = new Map<string, { ids: string[]; mergeReason: string | null }>();
+      const relatedToExisting = new Map<string, { ids: string[]; relatedReason: string | null }>();
+
+      const appendedItems = action.results.map((result) => {
+        const cloned = cloneResult(result);
+        const prefixedId = prefixId(cloned.id);
+        const rawDupOf = cloned.duplicateOf;
+        const isCrossWave = rawDupOf !== null && existingIds.has(rawDupOf);
+        const finalDupOf =
+          rawDupOf === null ? null : isCrossWave ? rawDupOf : prefixId(rawDupOf);
+
+        if (isCrossWave && rawDupOf !== null) {
+          const entry = attachedToExisting.get(rawDupOf) ?? {
+            ids: [],
+            mergeReason: cloned.mergeReason
+          };
+          entry.ids.push(prefixedId);
+          if (!entry.mergeReason && cloned.mergeReason) {
+            entry.mergeReason = cloned.mergeReason;
+          }
+          attachedToExisting.set(rawDupOf, entry);
+        }
+
+        const mappedRelatedTo = (cloned.relatedTo ?? []).map((relId) => {
+          if (existingIds.has(relId)) {
+            const relEntry = relatedToExisting.get(relId) ?? {
+              ids: [],
+              relatedReason: cloned.relatedReason ?? null
+            };
+            relEntry.ids.push(prefixedId);
+            if (!relEntry.relatedReason && cloned.relatedReason) {
+              relEntry.relatedReason = cloned.relatedReason;
+            }
+            relatedToExisting.set(relId, relEntry);
+            return relId;
+          }
+          return prefixId(relId);
+        });
+
+        return {
+          ...cloned,
+          id: prefixedId,
+          report: {
+            ...cloned.report,
+            id: prefixId(cloned.report.id)
+          },
+          duplicateOf: finalDupOf,
+          duplicates: cloned.duplicates.map(prefixId),
+          relatedTo: mappedRelatedTo
+        };
+      });
+
+      const updatedExistingItems = state.items.map((item) => {
+        const attached = attachedToExisting.get(item.id);
+        const related = relatedToExisting.get(item.id);
+        if (!attached && !related) {
+          return item;
+        }
+        const mergedDuplicates = attached
+          ? [
+              ...item.duplicates,
+              ...attached.ids.filter((id) => !item.duplicates.includes(id))
+            ]
+          : item.duplicates;
+        const existingRelated = item.relatedTo ?? [];
+        const mergedRelated = related
+          ? [...existingRelated, ...related.ids.filter((id) => !existingRelated.includes(id))]
+          : existingRelated;
+        const updatedFlags =
+          related && !item.report.flags.includes("possible_duplicate") && item.report.flags.length < 5
+            ? [...item.report.flags, "possible_duplicate" as const]
+            : item.report.flags;
+
+        return {
+          ...item,
+          report:
+            updatedFlags !== item.report.flags
+              ? { ...item.report, flags: updatedFlags }
+              : item.report,
+          duplicates: mergedDuplicates,
+          mergeReason: attached ? (item.mergeReason ?? attached.mergeReason) : item.mergeReason,
+          relatedTo: mergedRelated,
+          relatedReason: related ? (item.relatedReason ?? related.relatedReason) : item.relatedReason
+        };
+      });
+
+      const criticalCount = appendedItems.filter(
+        (item) => item.report.urgency === "critical"
+      ).length;
+      const verificationCount = appendedItems.filter((item) => item.needsVerification).length;
+
+      return {
+        items: [...updatedExistingItems, ...appendedItems],
+        meta: {
+          ...action.meta,
+          modelsUsed: [...action.meta.modelsUsed]
+        },
+        announcement: `Wave ${action.wave} triaged: ${appendedItems.length} messages, ${criticalCount} critical, ${verificationCount} need verification.`
       };
     }
 
@@ -304,4 +423,74 @@ export function queueReducer(state: QueueState, action: QueueAction): QueueState
       };
     }
   }
+}
+
+export interface DashboardStats {
+  open: Record<ExtractedReport["urgency"], number>;
+  needsVerification: number;
+  confirmed: number;
+  rejected: number;
+  mergedDuplicates: number;
+  latestBatch: {
+    aiResults: number;
+    fallbackResults: number;
+    total: number;
+    aiPercent: number;
+    backupPercent: number;
+    mode: TriageMeta["mode"] | null;
+  };
+}
+
+/** Computes live operator dashboard metrics from the current queue state. */
+export function selectDashboardStats(state: QueueState): DashboardStats {
+  const open: Record<ExtractedReport["urgency"], number> = {
+    critical: 0,
+    high: 0,
+    medium: 0,
+    low: 0
+  };
+  let needsVerification = 0;
+  let confirmed = 0;
+  let rejected = 0;
+  let mergedDuplicates = 0;
+
+  for (const item of state.items) {
+    if (item.operatorStatus === "Rejected") {
+      rejected += 1;
+      continue;
+    }
+    if (item.duplicateOf !== null) {
+      mergedDuplicates += 1;
+      continue;
+    }
+    open[item.report.urgency] += 1;
+    if (item.needsVerification) {
+      needsVerification += 1;
+    }
+    if (item.operatorStatus === "Confirmed by operator") {
+      confirmed += 1;
+    }
+  }
+
+  const aiResults = state.meta?.aiResults ?? 0;
+  const fallbackResults = state.meta?.fallbackResults ?? 0;
+  const total = aiResults + fallbackResults;
+  const aiPercent = total > 0 ? Math.round((aiResults / total) * 100) : 0;
+  const backupPercent = total > 0 ? 100 - aiPercent : 0;
+
+  return {
+    open,
+    needsVerification,
+    confirmed,
+    rejected,
+    mergedDuplicates,
+    latestBatch: {
+      aiResults,
+      fallbackResults,
+      total,
+      aiPercent,
+      backupPercent,
+      mode: state.meta?.mode ?? null
+    }
+  };
 }

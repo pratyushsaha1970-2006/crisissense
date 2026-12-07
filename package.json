@@ -13,7 +13,8 @@
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.client.json --noEmit && tsc -p tsconfig.server.json --noEmit && tsc -p tsconfig.json --noEmit",
     "ping:gemini": "tsx scripts/gemini-ping.ts",
-    "eval": "tsx scripts/eval.ts"
+    "eval": "tsx scripts/eval.ts",
+    "trust:build": "tsx scripts/build-trust-report.ts"
   },
   "dependencies": {
     "@google/genai": "^3.7.0",

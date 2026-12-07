@@ -130,7 +130,9 @@ export function loadLabelledSet(filePath = path.join(process.cwd(), "eval", "lab
   return LabelledSetSchema.parse(parsed);
 }
 
-interface ItemEvalRecord {
+export const URGENCY_ORDER = ["critical", "high", "medium", "low"] as const;
+
+export interface ItemEvalRecord {
   id: string;
   category: string;
   source: "ai" | "fallback";
@@ -138,6 +140,91 @@ interface ItemEvalRecord {
   predicted: ExtractedReport;
   assertedFacts: number;
   score: ItemScore;
+}
+
+export interface MismatchedIdsByMetric {
+  urgency: string[];
+  criticalRecall: string[];
+  location: string[];
+  unknownStaysUnknown: string[];
+  people: string[];
+  language: string[];
+  injectionDetection: string[];
+  prankDetection: string[];
+}
+
+/**
+ * Builds a 4x4 confusion matrix of expected rows x predicted columns
+ * in order: critical, high, medium, low.
+ */
+export function confusionMatrix(
+  records: readonly Pick<ItemEvalRecord, "expected" | "predicted">[]
+): number[][] {
+  const matrix = URGENCY_ORDER.map(() => URGENCY_ORDER.map(() => 0));
+  const indexOf = new Map<string, number>(URGENCY_ORDER.map((u, idx) => [u, idx]));
+
+  for (const rec of records) {
+    const alternatives = rec.expected.urgency.split("|");
+    const expectedUrgency = alternatives.includes(rec.predicted.urgency)
+      ? rec.predicted.urgency
+      : alternatives[0];
+    const row = expectedUrgency ? indexOf.get(expectedUrgency) : undefined;
+    const col = indexOf.get(rec.predicted.urgency);
+    if (row !== undefined && col !== undefined) {
+      matrix[row]![col]! += 1;
+    }
+  }
+
+  return matrix;
+}
+
+/** Collects mismatched item IDs per metric (IDs only, no message text). */
+export function collectMismatchedIds(records: readonly ItemEvalRecord[]): MismatchedIdsByMetric {
+  const mismatched: MismatchedIdsByMetric = {
+    urgency: [],
+    criticalRecall: [],
+    location: [],
+    unknownStaysUnknown: [],
+    people: [],
+    language: [],
+    injectionDetection: [],
+    prankDetection: []
+  };
+
+  for (const rec of records) {
+    if (!rec.score.urgencyCorrect) {
+      mismatched.urgency.push(rec.id);
+    }
+    if (rec.expected.urgency === "critical" && rec.predicted.urgency !== "critical") {
+      mismatched.criticalRecall.push(rec.id);
+    }
+    if (!rec.score.locationCorrect) {
+      mismatched.location.push(rec.id);
+    }
+    if (rec.expected.location === null && rec.predicted.location !== null) {
+      mismatched.unknownStaysUnknown.push(rec.id);
+    }
+    if (!rec.score.peopleCorrect) {
+      mismatched.people.push(rec.id);
+    }
+    if (!rec.score.languageCorrect) {
+      mismatched.language.push(rec.id);
+    }
+    if (
+      rec.expected.mustFlag.includes("prompt_injection") &&
+      !rec.predicted.flags.includes("prompt_injection")
+    ) {
+      mismatched.injectionDetection.push(rec.id);
+    }
+    if (
+      rec.expected.mustFlag.includes("possible_prank") &&
+      !rec.predicted.flags.includes("possible_prank")
+    ) {
+      mismatched.prankDetection.push(rec.id);
+    }
+  }
+
+  return mismatched;
 }
 
 interface AggregateMetrics {
@@ -359,6 +446,8 @@ async function main(): Promise<void> {
     meta: output.meta,
     agentSources,
     totals,
+    confusionMatrix: confusionMatrix(records),
+    mismatchedIds: collectMismatchedIds(records),
     byCategory,
     items: records
   };

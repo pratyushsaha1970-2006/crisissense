@@ -26,6 +26,7 @@ export interface QueuePanelProps {
   onSplit?: (id: string) => void;
   onRetry?: (id: string, text: string) => void | Promise<void>;
   retryingId?: string | null;
+  emptyMessage?: string;
 }
 
 function sortSectionItems(items: readonly QueueItem[]): QueueItem[] {
@@ -111,7 +112,8 @@ export function QueuePanel({
   onUndoReject,
   onSplit,
   onRetry,
-  retryingId = null
+  retryingId = null,
+  emptyMessage
 }: QueuePanelProps) {
   const activeItems = items.filter(
     (item) => item.operatorStatus !== "Rejected" && item.duplicateOf === null
@@ -162,14 +164,21 @@ export function QueuePanel({
           </span>
         </div>
 
-        <div>
+        <div className="flex flex-wrap items-center gap-2">
           <StatusBadge meta={meta} />
+          {meta?.deduperStats && (
+            <span className="inline-flex items-center rounded-md border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs sm:text-sm text-slate-200">
+              {meta.deduperStats.pairsChecked}{" "}
+              {meta.deduperStats.pairsChecked === 1 ? "pair" : "pairs"} checked,{" "}
+              {meta.deduperStats.merged} merged
+            </span>
+          )}
         </div>
       </div>
 
       {items.length === 0 ? (
         <div className="rounded-xl border border-dashed border-slate-800 bg-slate-900/50 p-6 text-center text-sm text-slate-300">
-          Submit incoming messages on the left to inspect prioritized triage cards.
+          {emptyMessage ?? "Submit incoming messages on the left to inspect prioritized triage cards."}
         </div>
       ) : (
         <div className="space-y-6">

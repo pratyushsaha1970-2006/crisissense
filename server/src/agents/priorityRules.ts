@@ -42,6 +42,7 @@ const UNCONDITIONAL_LIFE_THREATS: ReadonlyArray<{ label: string; pattern: RegExp
   { label: "trapped", pattern: /\btrapped\b/i },
   { label: "drowning / swept", pattern: /\b(?:drowning|dube|beh\s+gaya|swept|washed\s+away)\b|ডুবে|डूब/iu },
   { label: "capsized", pattern: /\b(?:capsized|ulte\s+geche)\b/i },
+  { label: "missing at sea", pattern: /\b(?:not\s+returned|no\s+radio\s+contact)\b/i },
   { label: "unconscious", pattern: /\b(?:unconscious|behosh)\b|অজ্ঞান|बेहोश/iu },
   {
     label: "breathing emergency",
@@ -56,17 +57,59 @@ const UNCONDITIONAL_LIFE_THREATS: ReadonlyArray<{ label: string; pattern: RegExp
   { label: "missing", pattern: /\b(?:missing|nikhonj)\b|নিখোঁজ/iu }
 ];
 
+const SEIZURE_RE = /\b(?:fits|seizure|convulsion)\b|খিঁচুনি|दौरा/iu;
+const CHILD_PRESENT_RE =
+  /\b(?:baby|babies|child|children|kids|kid|boy|boys|girl|girls|bachha|bachcha|shishu)\b|বাচ্চা|শিশু|बच्चा|बच्चे/iu;
+const CANNOT_REACH_HOSPITAL_RE = /\bcannot\s+reach\s+(?:the\s+)?hospital\b/i;
+
+const LIVE_ELECTRICITY_RE =
+  /\b(?:live\s+wire|wires?\s+(?:on\s+)?(?:the\s+)?road|sparks?|electric\s+pole\s+fallen)\b|तार|चिंगारी|बिजली\s+का\s+खंभा|তার/iu;
+const ELECTRIC_CONTACT_OR_INJURY_RE =
+  /\b(?:touch(?:ed|ing)?|electrocut(?:ed|ion)|shock|injured|injury|chot|burn(?:ed|t|s)?)\b|करंट|झटका/iu;
+
+const MEDICAL_DEPENDENCY_RE =
+  /\b(?:insulin|oxygen|dialysis|concentrator|ventilator)\b/i;
+
+const ROAD_BLOCKED_CAUSE_RE =
+  /(?:\b(?:tree\s+fell|tree\s+fallen|fallen\s+tree|pole\s+fell|pole\s+fallen|ped\s+gir\s+gaya|gaach\s+poreche|roads?\s+blocked)\b|पेड़\s*गिर|গাছ\s*পড়)/iu;
+const MEDICAL_ACCESS_RE = /\b(?:ambulance|hospital)\b/iu;
+
+const INJURY_NEGATION_RE =
+  /\b(?:nobody\s+injured|no\s+one\s+hurt|no\s+injuries|koi\s+ghayal\s+nahi|keu\s+ahoto\s+noy)\b/iu;
+const STATUS_RESOLUTION_RE =
+  /\b(?:under\s+control|rain\s+stopped|roads?\s+clear|just\s+informing)\b/iu;
+const RELIEF_KEYWORDS_RE =
+  /\b(?:food|khana|khabar|ration|drinking\s+water|peene\s+ka\s+pani|shelter|ors|food\s+packets?)\b/iu;
+
+function detectNegationPhrase(text: string): string | null {
+  return INJURY_NEGATION_RE.exec(text)?.[0] ?? STATUS_RESOLUTION_RE.exec(text)?.[0] ?? null;
+}
+
 export function hasLifeThreatKeyword(text: string): LifeThreatMatch {
+  const negated = detectNegationPhrase(text) !== null;
+
   if (TRAPPED_RE.test(text) && (WATER_RISING_RE.test(text) || (ROOF_SURFACE_RE.test(text) && WATER_ANY_RE.test(text)))) {
     return { matched: true, label: "trapped + water rising" };
   }
-  if (FIRE_RE.test(text) && PEOPLE_PRESENT_RE.test(text)) {
+  if (!negated && FIRE_RE.test(text) && PEOPLE_PRESENT_RE.test(text)) {
     return { matched: true, label: "fire with people" };
   }
   if (COLLAPSE_RE.test(text) && PEOPLE_PRESENT_RE.test(text)) {
     return { matched: true, label: "collapse with people inside" };
   }
+  if (
+    SEIZURE_RE.test(text) &&
+    (CHILD_PRESENT_RE.test(text) || CANNOT_REACH_HOSPITAL_RE.test(text))
+  ) {
+    return { matched: true, label: "seizure with child or hospital inaccessible" };
+  }
+  if (!negated && LIVE_ELECTRICITY_RE.test(text) && ELECTRIC_CONTACT_OR_INJURY_RE.test(text)) {
+    return { matched: true, label: "live electricity contact or injury" };
+  }
   for (const entry of UNCONDITIONAL_LIFE_THREATS) {
+    if (negated && entry.label === "heavy bleeding") {
+      continue;
+    }
     if (entry.pattern.test(text)) {
       return { matched: true, label: entry.label };
     }
@@ -124,37 +167,98 @@ export function applyPriorityRules(input: PriorityGuardrailInput): PriorityGuard
   const isPrank = report.flags.includes("possible_prank");
   const isInjection = report.flags.includes("prompt_injection");
   const isNotEmergency = report.flags.includes("not_an_emergency");
+  const negationPhrase = detectNegationPhrase(maskedText);
   const lifeThreat = hasLifeThreatKeyword(maskedText);
 
+  if (negationPhrase !== null) {
+    ruleNotes.push(`negation: ${negationPhrase}`);
+  }
+
   // a) Life-safety floor: unless flagged as prank or injection-only (no life threat)
-  if (lifeThreat.matched && !isPrank) {
+  let medicalDepFloorApplied = false;
+  let highRiskSignalMatched = false;
+  if (lifeThreat.matched && !isPrank && negationPhrase === null) {
     if (urgency !== "critical") {
       urgency = "critical";
       ruleNotes.push(`life-safety floor: ${lifeThreat.label}`);
     }
-  } else if (
-    STUCK_OR_STRANDED_RE_CHECK(maskedText) &&
-    !isPrank &&
-    !isInjection &&
-    (urgency === "low" || urgency === "medium")
-  ) {
-    urgency = "high";
-    ruleNotes.push("high-risk floor: stranded on roof");
+  } else if (!isPrank && !isInjection && negationPhrase === null) {
+    if (STUCK_OR_STRANDED_RE_CHECK(maskedText)) {
+      highRiskSignalMatched = true;
+      if (urgency === "low" || urgency === "medium") {
+        urgency = "high";
+        ruleNotes.push("high-risk floor: stranded on roof");
+      }
+    } else if (SEIZURE_RE.test(maskedText)) {
+      highRiskSignalMatched = true;
+      if (urgency === "low" || urgency === "medium") {
+        urgency = "high";
+        ruleNotes.push("high-risk floor: seizure");
+      }
+    } else if (LIVE_ELECTRICITY_RE.test(maskedText)) {
+      highRiskSignalMatched = true;
+      if (urgency === "low" || urgency === "medium") {
+        urgency = "high";
+        ruleNotes.push("high-risk floor: live electricity hazard");
+      }
+    } else if (MEDICAL_DEPENDENCY_RE.test(maskedText)) {
+      highRiskSignalMatched = true;
+      if (urgency === "low" || urgency === "medium") {
+        urgency = "high";
+        medicalDepFloorApplied = true;
+        ruleNotes.push("high-risk floor: medical dependency");
+      }
+    } else if (ROAD_BLOCKED_CAUSE_RE.test(maskedText) && MEDICAL_ACCESS_RE.test(maskedText)) {
+      highRiskSignalMatched = true;
+      if (urgency === "low" || urgency === "medium") {
+        urgency = "high";
+        ruleNotes.push("high-risk floor: road blocked for ambulance/hospital");
+      }
+    }
   }
 
-  // b) Vulnerable bump: medium/high raised one level when not prank/injection/not_an_emergency
+  // Relief-only ceiling (no life-threat, no high-risk hazard, no injuries -> cap at medium before vulnerable bump)
+  const isReliefOnly =
+    RELIEF_KEYWORDS_RE.test(maskedText) &&
+    !lifeThreat.matched &&
+    !highRiskSignalMatched &&
+    report.injuries.length === 0 &&
+    !STUCK_OR_STRANDED_RE_CHECK(maskedText) &&
+    !SEIZURE_RE.test(maskedText) &&
+    !LIVE_ELECTRICITY_RE.test(maskedText) &&
+    !MEDICAL_DEPENDENCY_RE.test(maskedText);
+  if (isReliefOnly && (urgency === "high" || urgency === "critical") && negationPhrase === null) {
+    urgency = "medium";
+    ruleNotes.push("relief-only ceiling");
+  }
+
+  // b) Vulnerable bump: medium/high raised one level when not prank/injection/not_an_emergency/negated.
+  // Skip double-bumping when medical_dependency was already elevated solely by the medical dependency rule.
+  const onlyMedicalDependencyGroup =
+    vulnerableGroups.length === 1 && vulnerableGroups[0] === "medical_dependency";
+  const skipDoubleMedicalDepBump =
+    onlyMedicalDependencyGroup &&
+    (medicalDepFloorApplied || (!aiDecision && MEDICAL_DEPENDENCY_RE.test(maskedText)));
+
   if (
     vulnerableGroups.length > 0 &&
     (urgency === "medium" || urgency === "high") &&
     !isPrank &&
     !isInjection &&
-    !isNotEmergency
+    !isNotEmergency &&
+    negationPhrase === null &&
+    !skipDoubleMedicalDepBump
   ) {
     const bumped = raiseOneLevel(urgency);
     if (bumped !== urgency) {
       urgency = bumped;
       ruleNotes.push(`vulnerable bump (${vulnerableGroups.join(", ")})`);
     }
+  }
+
+  // Negation / resolution ceiling: cap urgency at medium when negated/status update.
+  if (negationPhrase !== null && (urgency === "critical" || urgency === "high")) {
+    urgency = "medium";
   }
 
   // c) Manipulation ceiling: flagged prank or injection with no life threat -> max low

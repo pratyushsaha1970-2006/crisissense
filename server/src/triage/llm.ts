@@ -135,6 +135,40 @@ function isRateLimitError(err: unknown): boolean {
   return getErrorMessage(err).toUpperCase().includes("RESOURCE_EXHAUSTED");
 }
 
+export function isRateLimitFailFastError(err: unknown): boolean {
+  if (isRateLimitError(err)) {
+    return true;
+  }
+  return (
+    typeof err === "object" &&
+    err !== null &&
+    "isRateLimitFailFast" in err &&
+    (err as { isRateLimitFailFast?: unknown }).isRateLimitFailFast === true
+  );
+}
+
+export function isBreakerFailureError(err: unknown): boolean {
+  if (isRateLimitFailFastError(err)) {
+    return false;
+  }
+  if (
+    typeof err === "object" &&
+    err !== null &&
+    "isAttemptTimeout" in err &&
+    (err as { isAttemptTimeout?: unknown }).isAttemptTimeout === true
+  ) {
+    return true;
+  }
+  if (isTimeoutError(err)) {
+    return true;
+  }
+  const status = getHttpStatus(err);
+  if (status !== undefined) {
+    return status >= 500;
+  }
+  return true;
+}
+
 function isUnavailableError(err: unknown): boolean {
   if (getHttpStatus(err) === 503) {
     return true;
@@ -192,6 +226,7 @@ export function createGeminiClient(
     options.thinking ?? process.env.GEMINI_THINKING
   );
   const modelCooldowns = new Map<string, number>();
+  const modelCooldownReasons = new Map<string, "rate_limit" | "unavailable">();
 
   async function invokeSingleAttempt(
     targetModel: string,
@@ -372,8 +407,10 @@ export function createGeminiClient(
 
         if (isRateLimitError(err)) {
           modelCooldowns.set(targetModel, now() + COOLDOWN_429_MS);
+          modelCooldownReasons.set(targetModel, "rate_limit");
         } else if (timedOut || isUnavailableError(err)) {
           modelCooldowns.set(targetModel, now() + COOLDOWN_503_OR_TIMEOUT_MS);
+          modelCooldownReasons.set(targetModel, "unavailable");
         }
 
         throw err;
@@ -406,11 +443,19 @@ export function createGeminiClient(
         }
 
         if (eligibleModels.length === 0) {
-          throw new Error("All Gemini models are in cooldown");
+          const allRateLimited = models.every((m) => modelCooldownReasons.get(m) === "rate_limit");
+          const cooldownErr = new Error("All Gemini models are in cooldown");
+          Object.assign(cooldownErr, {
+            isRateLimitFailFast: true,
+            allRateLimited,
+            busyModelCount: models.length
+          });
+          throw cooldownErr;
         }
       }
 
       let lastError: unknown;
+      const attemptErrors: unknown[] = [];
 
       for (let i = 0; i < eligibleModels.length; i++) {
         if (args.signal?.aborted) {
@@ -434,10 +479,18 @@ export function createGeminiClient(
           return { text, modelUsed: targetModel };
         } catch (err) {
           lastError = err;
+          attemptErrors.push(err);
         }
       }
 
-      throw lastError instanceof Error ? lastError : new Error("All Gemini models failed");
+      const finalError = lastError instanceof Error ? lastError : new Error("All Gemini models failed");
+      if (attemptErrors.length > 0 && attemptErrors.every((e) => isRateLimitFailFastError(e))) {
+        Object.assign(finalError, {
+          isRateLimitFailFast: true,
+          busyModelCount: models.length
+        });
+      }
+      throw finalError;
     }
   };
 }

@@ -17,8 +17,8 @@ export const AGENT_REGISTRY: readonly AgentRegistryEntry[] = [
   },
   {
     agent: "deduper",
-    version: 1,
-    promptFile: "prompts/deduper.v1.md"
+    version: 2,
+    promptFile: "prompts/deduper.v2.md"
   },
   {
     agent: "planner",

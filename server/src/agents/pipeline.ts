@@ -11,6 +11,7 @@ import { groundReport } from "../triage/groundCheck.js";
 import type { LlmClient } from "../triage/llm.js";
 import type {
   ExtractedReport,
+  KnownIncident,
   PlaceRef,
   ResourceSuggestion,
   ResponseTarget,
@@ -20,8 +21,13 @@ import type {
 } from "../triage/schema.js";
 import { decideVerification } from "../triage/verification.js";
 import { run as runAuditor } from "./auditor.js";
-import { run as runDeduper } from "./deduper.js";
+import { run as runDeduper, type DeduperItemInput } from "./deduper.js";
 import { run as runExtractor, type ExtractOptions } from "./extractor.js";
+import {
+  BOAT_GUARDRAIL_TRACE,
+  applyExtractorBoatGuardrail,
+  applyPlannerBoatGuardrail
+} from "./guardrails.js";
 import { run as runPlanner } from "./planner.js";
 import { run as runPrioritizer } from "./prioritizer.js";
 
@@ -219,6 +225,11 @@ export interface TriageMeta {
   modelsUsed: string[];
   mode: "ai" | "partial" | "backup";
   circuitOpen: boolean;
+  skipReason?: string;
+  deduperStats?: {
+    pairsChecked: number;
+    merged: number;
+  };
 }
 
 export interface GroundingStat {
@@ -232,6 +243,7 @@ export interface PipelineOptions {
   cache?: TriageCache;
   extractOptions?: Omit<ExtractOptions, "circuitBreaker">;
   pipelineAiAgents?: boolean;
+  knownIncidents?: readonly KnownIncident[];
   requestBudgetMs?: number;
   now?: () => number;
 }
@@ -331,10 +343,11 @@ export async function runPipeline(
         item.injection,
         item.prank
       );
+      const extGuard = applyExtractorBoatGuardrail(merged.report, item.text);
 
       // Gazetteer lookup ONLY when grounded location is non-null.
       const matched =
-        merged.report.location !== null ? matchPlace(merged.report.location) : null;
+        extGuard.report.location !== null ? matchPlace(extGuard.report.location) : null;
       const place: PlaceRef | null = matched ? { key: matched.key, name: matched.name } : null;
 
       const extractorTrace: TraceEntry = {
@@ -349,7 +362,8 @@ export async function runPipeline(
         modelUsed: modelUsed ?? "",
         assertedFacts,
         removedFacts: grounded.removals.total,
-        report: merged.report,
+        report: extGuard.report,
+        boatRemovedExtractor: extGuard.removed,
         place,
         needsVerification: merged.needsVerification,
         verificationReasons: merged.verificationReasons,
@@ -366,6 +380,10 @@ export async function runPipeline(
       item.injection,
       item.prank
     );
+    const extGuard = applyExtractorBoatGuardrail(merged.report, item.text);
+    const matched =
+      extGuard.report.location !== null ? matchPlace(extGuard.report.location) : null;
+    const place: PlaceRef | null = matched ? { key: matched.key, name: matched.name } : null;
     const extractorTrace: TraceEntry = {
       agent: "Extractor",
       version: "v1",
@@ -378,8 +396,9 @@ export async function runPipeline(
       modelUsed: "",
       assertedFacts: 0,
       removedFacts: 0,
-      report: merged.report,
-      place: null as PlaceRef | null,
+      report: extGuard.report,
+      boatRemovedExtractor: extGuard.removed,
+      place,
       needsVerification: merged.needsVerification,
       verificationReasons: merged.verificationReasons,
       extractorTrace
@@ -425,15 +444,68 @@ export async function runPipeline(
     };
   });
 
-  // Step 3: Deduper
+  // Step 3: Deduper (includes sanitized knownIncidents for cross-wave dedup only)
+  const newItemIds = new Set(items.map((item) => item.id));
+  const preparedKnownInputs: DeduperItemInput[] = (options.knownIncidents ?? [])
+    .filter((ki) => !newItemIds.has(ki.id))
+    .map((ki) => {
+      const sanitized = sanitizeInput(ki.text);
+      const masked = maskPII(sanitized);
+      const injection = scanInjection(masked);
+      const prank = scanPrank(masked);
+      const baseReport = ruleBasedReport(ki.id, masked);
+      const verification = decideVerification(baseReport, "fallback", []);
+      const secured = applySecurityScanners(
+        baseReport,
+        verification.needsVerification,
+        verification.verificationReasons,
+        injection,
+        prank
+      );
+      const guarded = applyExtractorBoatGuardrail(secured.report, masked);
+      const matched =
+        guarded.report.location !== null ? matchPlace(guarded.report.location) : null;
+      return {
+        id: ki.id,
+        maskedText: masked,
+        report: guarded.report,
+        place: matched ? { key: matched.key, name: matched.name } : null,
+        priorityScore: 100,
+        vulnerableGroups: detectVulnerableGroups(masked),
+        isKnown: true
+      };
+    });
+
+  const cachedDeduperInputs: DeduperItemInput[] =
+    preparedKnownInputs.length > 0
+      ? items
+          .filter((item) => cachedHits.has(item.id))
+          .map((item) => {
+            const hit = cachedHits.get(item.id)!;
+            return {
+              id: item.id,
+              maskedText: item.text,
+              report: cloneReport(hit.report, item.id),
+              place: hit.place ? { ...hit.place } : null,
+              priorityScore: hit.priorityScore,
+              vulnerableGroups: [...item.vulnerableGroups]
+            };
+          })
+      : [];
+
   const deduperOutputs = await runDeduper(
-    postPrioritizer.map((entry) => ({
-      id: entry.item.id,
-      maskedText: entry.item.text,
-      report: entry.report,
-      place: entry.place,
-      priorityScore: entry.priorityScore
-    })),
+    [
+      ...postPrioritizer.map((entry) => ({
+        id: entry.item.id,
+        maskedText: entry.item.text,
+        report: entry.report,
+        place: entry.place,
+        priorityScore: entry.priorityScore,
+        vulnerableGroups: entry.item.vulnerableGroups
+      })),
+      ...cachedDeduperInputs,
+      ...preparedKnownInputs
+    ],
     {
       llm,
       useAi: canRunFollowUpAi(),
@@ -441,19 +513,35 @@ export async function runPipeline(
     }
   );
   const deduperById = new Map(deduperOutputs.map((out) => [out.id, out]));
+  const deduperStats = deduperOutputs[0]?.batchStats ?? { pairsChecked: 0, merged: 0 };
 
   const postDeduper = postPrioritizer.map((entry) => {
     const dOut = deduperById.get(entry.item.id)!;
+    // Strip any knownIncident IDs from `duplicates` on new cards cleanly (known items are always primary anyway).
+    const knownIdSet = new Set(preparedKnownInputs.map((k) => k.id));
+    const filteredDuplicates = dOut.duplicates.filter((id) => !knownIdSet.has(id));
+    const updatedReport = dOut.addPossibleDuplicateFlag
+      ? {
+          ...entry.report,
+          flags: addFlag(entry.report.flags, "possible_duplicate")
+        }
+      : entry.report;
+    const needsVerification =
+      entry.needsVerification || (dOut.relatedTo.length > 0);
     return {
       ...entry,
+      report: updatedReport,
+      needsVerification,
       duplicateOf: dOut.duplicateOf,
-      duplicates: dOut.duplicates,
+      duplicates: filteredDuplicates,
       mergeReason: dOut.mergeReason,
+      relatedTo: dOut.relatedTo,
+      relatedReason: dOut.relatedReason,
       deduperTrace: dOut.traceEntry
     };
   });
 
-  // Step 4: Planner
+  // Step 4: Planner + deterministic post-Planner water guardrail
   const plannerOutputs = await runPlanner(
     postDeduper.map((entry) => ({
       id: entry.item.id,
@@ -473,10 +561,13 @@ export async function runPipeline(
 
   const postPlanner = postDeduper.map((entry) => {
     const plOut = plannerById.get(entry.item.id)!;
+    const plGuard = applyPlannerBoatGuardrail(plOut.suggestions, entry.item.text);
+    const boatRemoved = entry.boatRemovedExtractor || plGuard.removed;
     return {
       ...entry,
-      suggestions: plOut.suggestions,
-      plannerTrace: plOut.traceEntry
+      suggestions: plGuard.suggestions,
+      plannerTrace: plOut.traceEntry,
+      boatRemoved
     };
   });
 
@@ -528,6 +619,7 @@ export async function runPipeline(
       entry.prioritizerTrace,
       entry.deduperTrace,
       entry.plannerTrace,
+      ...(entry.boatRemoved ? [{ ...BOAT_GUARDRAIL_TRACE }] : []),
       aOut.traceEntry
     ];
 
@@ -553,6 +645,12 @@ export async function runPipeline(
       duplicateOf: entry.duplicateOf,
       duplicates: entry.duplicates,
       mergeReason: entry.mergeReason,
+      ...(entry.relatedTo.length > 0
+        ? {
+            relatedTo: entry.relatedTo,
+            relatedReason: entry.relatedReason
+          }
+        : {}),
       suggestions: entry.suggestions,
       trace
     };
@@ -597,26 +695,46 @@ export async function runPipeline(
         assertedFacts: cachedHit.assertedFacts
       });
 
+      const dOut = deduperById.get(item.id);
+      const cachedTrace: TraceEntry[] = cachedHit.trace.map((entry) => ({
+        ...entry,
+        source: "cache" as const
+      }));
+      if (dOut) {
+        const idx = cachedTrace.findIndex((t) => t.agent === "Deduper");
+        if (idx !== -1) {
+          cachedTrace[idx] = dOut.traceEntry;
+        }
+      }
+
+      const cachedReport = cloneReport(cachedHit.report, item.id);
+      if (dOut?.addPossibleDuplicateFlag) {
+        cachedReport.flags = addFlag(cachedReport.flags, "possible_duplicate");
+      }
+
       return {
         id: item.id,
         originalText: item.text,
-        report: cloneReport(cachedHit.report, item.id),
+        report: cachedReport,
         source: "ai",
-        needsVerification: cachedHit.needsVerification,
+        needsVerification: cachedHit.needsVerification || (dOut ? dOut.relatedTo.length > 0 : false),
         verificationReasons: [...cachedHit.verificationReasons],
         vulnerableGroups: [...item.vulnerableGroups],
         priorityScore: cachedHit.priorityScore,
         responseTarget: cachedHit.responseTarget,
         place: cachedHit.place ? { ...cachedHit.place } : null,
         placeVerified: false,
-        duplicateOf: null,
-        duplicates: [],
-        mergeReason: null,
+        duplicateOf: dOut?.duplicateOf ?? null,
+        duplicates: dOut?.duplicates ?? [],
+        mergeReason: dOut?.mergeReason ?? null,
+        ...(dOut && dOut.relatedTo.length > 0
+          ? {
+              relatedTo: dOut.relatedTo,
+              relatedReason: dOut.relatedReason
+            }
+          : {}),
         suggestions: cachedHit.suggestions.map((s) => ({ ...s })),
-        trace: cachedHit.trace.map((entry) => ({
-          ...entry,
-          source: "cache" as const
-        }))
+        trace: cachedTrace
       };
     }
 
@@ -641,6 +759,8 @@ export async function runPipeline(
         ? "partial"
         : "backup";
 
+  const skipReason = "skipReason" in extractSummary ? extractSummary.skipReason : undefined;
+
   return {
     results,
     meta: {
@@ -651,7 +771,9 @@ export async function runPipeline(
       cached: cachedCount,
       modelsUsed,
       mode,
-      circuitOpen: extractSummary.circuitOpen
+      circuitOpen: extractSummary.circuitOpen,
+      ...(skipReason ? { skipReason } : {}),
+      deduperStats
     },
     groundingStats
   };

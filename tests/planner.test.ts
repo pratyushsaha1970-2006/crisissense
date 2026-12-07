@@ -92,4 +92,27 @@ describe("planner agent", () => {
     expect(out[1]?.suggestions).toEqual([]);
     expect(out[0]?.traceEntry.source).toBe("rules");
   });
+
+  it("quotes matched phrases in deterministic rationales and excludes flood camp from boat rescue", async () => {
+    const out = await runPlanner(
+      [
+        makePlannerItem(
+          "n34",
+          "Snake bite in Moyna flood camp, 12 year old boy, leg swelling",
+          {
+            location: "Moyna",
+            urgency: "critical",
+            injuries: ["Snake bite"],
+            resourcesNeeded: ["ambulance"]
+          }
+        )
+      ],
+      { llm: null, useAi: false }
+    );
+
+    expect(out[0]?.suggestions.some((s) => s.unitId === "water_rescue_boat")).toBe(false);
+    expect(out[0]?.suggestions[0]?.unitId).toBe("ambulance_108");
+    expect(out[0]?.suggestions[0]?.rationale).toContain("'Snake bite'");
+    expect(out[0]?.suggestions[0]?.rationale).toContain("'12 year old boy'");
+  });
 });

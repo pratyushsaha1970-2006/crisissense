@@ -117,90 +117,148 @@ export function deterministicPlan(item: PlannerItemInput): ResourceSuggestion[] 
 
   const unitMap = getUnitMap();
   const candidates = new Map<string, string>();
+  const nfcText = maskedText.normalize("NFC");
+  const text = maskedText.toLowerCase();
+  const textForWater = text.replace(/\bflood\s+(?:relief\s+)?camp\b/gi, " ");
 
-  function addCandidate(unitId: string, rationale: string): void {
+  function extractQuotes(patterns: readonly RegExp[]): string[] {
+    const quotes: string[] = [];
+    const seen = new Set<string>();
+    for (const pat of patterns) {
+      const m = pat.exec(nfcText);
+      if (m?.[0]) {
+        const clean = m[0].trim();
+        const key = clean.toLowerCase();
+        if (clean.length > 0 && !seen.has(key)) {
+          seen.add(key);
+          quotes.push(clean);
+        }
+      }
+      if (quotes.length >= 2) break;
+    }
+    return quotes;
+  }
+
+  function addCandidate(
+    unitId: string,
+    fallbackRationale: string,
+    quotePatterns: readonly RegExp[] = []
+  ): void {
     if (!unitMap.has(unitId) || candidates.has(unitId)) {
       return;
     }
-    candidates.set(unitId, appendLocationNotice(rationale, report.location));
+    const quotes = extractQuotes(quotePatterns);
+    const fullRationale =
+      quotes.length > 0
+        ? `Matched ${quotes.map((q) => `'${q}'`).join(", ")} (${fallbackRationale})`
+        : fallbackRationale;
+    candidates.set(unitId, appendLocationNotice(fullRationale, report.location));
   }
 
-  // Keyword & resource mappings
-  const text = maskedText.toLowerCase();
-
+  const WATER_UNIT_RE =
+    /\b(?:drowning|dube|beh gaya|capsized|boat\s+ulte|naav\s+palat|nauka\s+palat|water\s+rising|water\s+entering|jol|jal|pani|flood|river|trawler|boat)\b|ডুবে|জল|নৌকা|पानी|नाव|बाढ़/iu;
   if (
     report.resourcesNeeded.includes("rescue_boat") ||
-    /\b(?:drowning|dube|beh gaya|capsized|ulte geche|water rising|jol|jal|flood|boat)\b|ডুবে|জল/iu.test(
-      text
-    )
+    WATER_UNIT_RE.test(textForWater)
   ) {
-    addCandidate("water_rescue_boat", "Water rescue capability indicated by flood/boat emergency");
+    addCandidate(
+      "water_rescue_boat",
+      "water rescue capability indicated",
+      [WATER_UNIT_RE]
+    );
   }
 
+  const AMBULANCE_RE =
+    /\b(?:bleeding|khoon|unconscious|behosh|breathing|saans|labour pain|snake\s*bite|snake|saap|injured|chot|fits|seizure)\b|রক্ত|खून|অজ্ঞান|बेहोश|শ্বাস|सांस|খিঁচুনি|दौरा/iu;
+  const VULN_CHILD_PHRASE_RE =
+    /\d{1,3}\s*(?:years?\s+old|yrs?\s+old)\s+(?:boy|girl|child)|(?:baby|babies|child|children|kids|kid|pregnant|elderly)\b/iu;
   if (
     report.resourcesNeeded.includes("ambulance") ||
     report.injuries.length > 0 ||
-    /\b(?:bleeding|khoon|unconscious|behosh|breathing|saans|labour pain|snake|saap|injured|chot)\b|রক্ত|खून|অজ্ঞান|बेहोश|শ্বাস|सांस/iu.test(
-      text
-    )
+    AMBULANCE_RE.test(text)
   ) {
-    addCandidate("ambulance_108", "Emergency medical transport for reported medical/trauma risk");
+    addCandidate(
+      "ambulance_108",
+      "emergency medical transport",
+      [AMBULANCE_RE, VULN_CHILD_PHRASE_RE]
+    );
   }
 
+  const MED_TEAM_RE = /\b(?:insulin|oxygen|dialysis|concentrator|ventilator|diabetic|asthma|sick|medicine|oshudh|bimar)\b/i;
   if (
     report.resourcesNeeded.includes("medical_team") ||
-    /\b(?:insulin|oxygen|diabetic|asthma|sick|medicine|oshudh|bimar)\b/i.test(text)
+    MED_TEAM_RE.test(text)
   ) {
-    addCandidate("medical_team", "Medical assessment and medicine support requested");
+    addCandidate(
+      "medical_team",
+      "medical assessment and supplies",
+      [MED_TEAM_RE]
+    );
   }
 
+  const FIRE_RESCUE_PLANNER_RE =
+    /\b(?:fire|aag|collapse|collapsed|buried|deyal\s+bhenge|wall\s+collapsed|chemical|gas|ped\s+gir\s+gaya|tree\s+fell|tree\s+fallen|roads?\s+blocked)\b|আগুন|ভেঙে|आग|पेड़|चिंगारी|केमिकल/iu;
   if (
     report.resourcesNeeded.includes("fire_service") ||
-    /\b(?:fire|aag|collapse|collapsed|buried)\b|আগুন|आग/iu.test(text)
+    FIRE_RESCUE_PLANNER_RE.test(text)
   ) {
-    addCandidate("fire_service", "Fire or structural rescue indicated by incident report");
+    addCandidate(
+      "fire_service",
+      "fire, structural rescue, or road clearing",
+      [FIRE_RESCUE_PLANNER_RE]
+    );
   }
 
+  const EVAC_RE = /\b(?:stuck|stranded|trapped|atke|phanse|roof|chad|chhat)\b|ছাদে|आठके|আটকে|फंसे/iu;
   if (
     report.resourcesNeeded.includes("evacuation") ||
-    /\b(?:stuck|stranded|trapped|atke|roof|chad|chhat)\b|ছাদে|आठके|আটকে/iu.test(text)
+    EVAC_RE.test(text)
   ) {
-    addCandidate("civil_defence_evacuation", "Evacuation support for stranded people");
+    addCandidate(
+      "civil_defence_evacuation",
+      "evacuation support for stranded people",
+      [EVAC_RE, VULN_CHILD_PHRASE_RE]
+    );
   }
 
+  const POWER_RE = /\b(?:electricity|power|electric pole|live\s+wire|sparks?)\b|तार|चिंगारी|बिजली\s+का\s+खंभा|তার/iu;
   if (
     report.resourcesNeeded.includes("power_restoration") ||
-    /\b(?:electricity|power|electric pole)\b/i.test(text)
+    POWER_RE.test(text)
   ) {
-    addCandidate("power_crew", "Power line/electricity hazard or outage reported");
+    addCandidate("power_crew", "power line hazard or outage", [POWER_RE]);
   }
 
+  const POLICE_RE = /\b(?:missing|laapata|lapata|nikhonj|not\s+returned|no\s+radio\s+contact)\b|নিখোঁজ|लापता/iu;
   if (
     report.resourcesNeeded.includes("police") ||
-    /\b(?:missing|nikhonj)\b|নিখোঁজ/iu.test(text)
+    POLICE_RE.test(text)
   ) {
-    addCandidate("police_assistance", "Police coordination for missing/safety report");
+    addCandidate("police_assistance", "police coordination for missing/safety report", [POLICE_RE]);
   }
 
+  const DRINKING_WATER_RE = /\b(?:drinking water|peene ka pani)\b/i;
   if (
     report.resourcesNeeded.includes("drinking_water") ||
-    /\b(?:drinking water|peene ka pani)\b/i.test(text)
+    DRINKING_WATER_RE.test(text)
   ) {
-    addCandidate("drinking_water", "Potable drinking water requested");
+    addCandidate("drinking_water", "potable drinking water requested", [DRINKING_WATER_RE]);
   }
 
+  const FOOD_RE = /\b(?:food\s+packets?|food|khana|khabar|ration|ors)\b/i;
   if (
     report.resourcesNeeded.includes("food") ||
-    /\b(?:food|khana|khabar|ration)\b/i.test(text)
+    FOOD_RE.test(text)
   ) {
-    addCandidate("relief_food", "Emergency dry food supplies requested");
+    addCandidate("relief_food", "emergency dry food supplies", [FOOD_RE, VULN_CHILD_PHRASE_RE]);
   }
 
+  const SHELTER_RE = /\b(?:shelter|ghar toot|sone ki jagah)\b/i;
   if (
     report.resourcesNeeded.includes("shelter") ||
-    /\b(?:shelter|ghar toot|sone ki jagah)\b/i.test(text)
+    SHELTER_RE.test(text)
   ) {
-    addCandidate("relief_shelter", "Temporary shelter needed for displaced people");
+    addCandidate("relief_shelter", "temporary shelter needed", [SHELTER_RE]);
   }
 
   const sorted = Array.from(candidates.entries()).sort((a, b) => {

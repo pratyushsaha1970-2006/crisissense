@@ -55,10 +55,21 @@ export const ExtractorResponseSchema = z
     .object({ reports: z.array(ExtractedReportSchema).max(20) })
     .strict();
 
+/** Existing open primary incident sent for cross-wave deduplication only. */
+export const KnownIncidentSchema = z
+    .object({
+        id: z.string().trim().min(1).max(40).regex(/^[\w-]+$/),
+        text: z.string().trim().min(1).max(1000),
+    })
+    .strict();
+
+export type KnownIncident = z.infer<typeof KnownIncidentSchema>;
+
 /** Request body for POST /api/triage. */
 export const TriageRequestSchema = z
     .object({
         messages: z.array(z.string().trim().min(1).max(1000)).min(1).max(50),
+        knownIncidents: z.array(KnownIncidentSchema).max(20).optional(),
     })
     .strict();
 
@@ -111,6 +122,8 @@ export interface TriageResult {
     duplicateOf: string | null;
     duplicates: string[];
     mergeReason: string | null;
+    relatedTo?: string[];
+    relatedReason?: string | null;
     suggestions: ResourceSuggestion[];
     trace: TraceEntry[];
 }

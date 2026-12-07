@@ -130,7 +130,7 @@ describe("POST /api/triage", () => {
     const phone = "+91 98765 43210";
     const res = await request(app)
       .post("/api/triage")
-      .send({ messages: [`2 people trapped at Haldia dock, call ${phone}`] });
+      .send({ messages: [`2 people trapped at Haldia dock, water rising, call ${phone}`] });
 
     expect(res.status).toBe(200);
     const body = res.body as TriageApiResponseBody;
@@ -142,7 +142,8 @@ describe("POST /api/triage", () => {
       cached: 0,
       modelsUsed: ["gemini-2.5-flash"],
       mode: "ai",
-      circuitOpen: false
+      circuitOpen: false,
+      deduperStats: { pairsChecked: 0, merged: 0 }
     });
     expect(body.results).toHaveLength(1);
     expect(body.results[0].source).toBe("ai");
