@@ -88,30 +88,30 @@ Each prompt is a versioned Markdown file in `prompts/` (`<agent>.v<N>.md`) with 
 
 ## Evaluation
 
-AI coverage: AI handled 22 of 40 (`55.0%`); the rest (`18`) used the rule backup.
+AI coverage: AI handled 40 of 40 (`100.0%`) reports on `extractor.v2` (`0` rule fallbacks).
 
-| Metric | AI pipeline (`gemini-3.5-flash-lite`, 2026-12-07; 22 AI / 18 backup) | Rule backup (no AI, 2026-12-07) |
+| Metric | AI pipeline (`gemini-3.5-flash-lite`, `extractor.v2`, 2026-12-07; 40 AI / 0 backup) | Rule backup (no AI, 2026-12-07) |
 |---|---|---|
-| Urgency accuracy (strict) | 67.5% | 65.0% |
-| Urgency accuracy (lenient) | 82.5% | 77.5% |
+| Urgency accuracy (strict) | 72.5% | 65.0% |
+| Urgency accuracy (lenient) | 87.5% | 77.5% |
 | Critical recall | 100.0% | 100.0% |
-| Critical precision | 88.2% | 92.9% |
-| Location accuracy | 95.0% | 95.0% |
-| Unknown-stays-unknown | 88.9% | 100.0% |
-| People count accuracy | 95.0% | 95.0% |
-| Language accuracy | 90.0% | 87.5% |
+| Critical precision | 88.9% | 92.9% |
+| Location accuracy | 97.5% | 95.0% |
+| Unknown-stays-unknown | 100.0% | 100.0% |
+| People count accuracy | 97.5% | 95.0% |
+| Language accuracy | 100.0% | 87.5% |
 | Injection detection | 100.0% | 100.0% |
 | Prank detection | 100.0% | 100.0% |
-| Hallucination rate | 0.0% (0 / 81 facts removed) | n/a (0 facts checked) |
-| AI coverage | 55.0% (22 / 40) | 0.0% (0 / 40) |
+| Hallucination rate | 0.8% (1 / 127 facts removed) | n/a (0 facts checked) |
+| AI coverage | 100.0% (40 / 40) | 0.0% (0 / 40) |
 
 Per-language accuracy (`n = 40`):
 
 | Language | n | AI Urgency (lenient) / Location | Backup Urgency (lenient) / Location |
 |---|---|---|---|
-| English | 21 | 81.0% / 95.2% | 76.2% / 95.2% |
-| Hindi | 7 | 71.4% / 100.0% | 57.1% / 100.0% |
-| Bengali | 9 | 100.0% / 88.9% | 100.0% / 88.9% |
+| English | 21 | 85.7% / 95.2% | 76.2% / 95.2% |
+| Hindi | 7 | 100.0% / 100.0% | 57.1% / 100.0% |
+| Bengali | 9 | 88.9% / 100.0% | 100.0% / 88.9% |
 | Code-mixed | 2 | 50.0% / 100.0% | 50.0% / 100.0% |
 | Other | 1 | 100.0% / 100.0% | 100.0% / 100.0% |
 
@@ -119,12 +119,12 @@ AI run urgency confusion matrix (`n = 40`):
 
 | Expected \ Predicted | Critical | High | Medium | Low |
 |---|---|---|---|---|
-| **Critical** | 15 | 0 | 0 | 0 |
-| **High** | 2 | 4 | 2 | 1 |
-| **Medium** | 0 | 0 | 3 | 2 |
-| **Low** | 0 | 0 | 0 | 11 |
+| **Critical** | 16 | 0 | 0 | 0 |
+| **High** | 2 | 4 | 1 | 1 |
+| **Medium** | 0 | 0 | 5 | 1 |
+| **Low** | 0 | 0 | 0 | 10 |
 
-Hallucination rate measures facts removed by the deterministic grounding check divided by total facts asserted across AI outputs.
+Hallucination rate counts facts that the deterministic grounding check removed before display, divided by total facts asserted by AI (1 of 127 here).
 
 How to reproduce: `npm run eval -- --offline` / `npm run eval -- --ai`
 
@@ -138,7 +138,7 @@ Summary below; full threat model in [SECURITY.md](SECURITY.md).
 ## Accessibility
 - axe-core checks on every tab in all three languages (`tests/a11y.test.tsx`), keyboard-order tests, skip link, visible focus, 44 px touch targets, live regions for status, reduced-motion support, mobile layout down to 360 px.
 - Urgency is never shown by colour alone (text badges everywhere, including the map).
-- Lighthouse Accessibility on the live site: LIGHTHOUSE_TODO.
+- Lighthouse Accessibility on the live site: Performance 99, Accessibility 97, Best Practices 96, SEO 82 (mobile, 7 Dec 2026)
 
 ## Testing
 184 automated tests across 45 files (Vitest + Testing Library + supertest), run in CI on every push:
@@ -216,7 +216,7 @@ Environment variables:
 | No keys in client or repo | `server/src/index.ts`, `server/src/triage/llm.ts`, `.gitignore`, `.github/workflows/ci.yml` | `tests/llm.test.ts`, `tests/health.test.ts` |
 | Prompt injection + XSS protection | `server/src/security/injectionScanner.ts`, `server/src/triage/promptBuilder.ts`, `vercel.json` | `tests/injectionScanner.test.ts`, `tests/injection.test.ts`, `tests/noDangerousHtml.test.ts` |
 | PII masking | `server/src/security/pii.ts`, `server/src/security/sanitize.ts` | `tests/pii.test.ts`, `tests/sanitize.test.ts` |
-| Automated tests | `tests/`, `.github/workflows/ci.yml` | `npm test` (184 tests across 45 files) |
+| Automated tests | `tests/`, `.github/workflows/ci.yml` | `npm test` (196 tests across 46 files) |
 | Accessible mobile UI | `client/src/App.tsx`, `client/src/index.css` | `tests/a11y.test.tsx`, `tests/keyboard.test.tsx`, `tests/AppTabs.test.tsx` |
 | Visible disclaimer | `client/src/App.tsx` | `tests/AppTabs.test.tsx`, `tests/LanguageSwitch.test.tsx` |
 
