@@ -8,9 +8,13 @@ export type OperatorStatus =
 
 export interface TriageMeta {
   promptVersion: string;
-  model?: string;
-  modelUsed?: string;
-  aiAvailable: boolean;
+  aiConfigured: boolean;
+  aiResults: number;
+  fallbackResults: number;
+  cached?: number;
+  modelsUsed: string[];
+  mode: "ai" | "partial" | "backup";
+  circuitOpen: boolean;
 }
 
 export interface QueueItem extends TriageResult {
@@ -43,6 +47,23 @@ export const initialQueueState: QueueState = {
   announcement: ""
 };
 
+export function formatStatusBadgeText(meta: TriageMeta): string {
+  if (!meta.aiConfigured) {
+    return "AI not configured, rule-based estimates only";
+  }
+
+  if (meta.mode === "ai") {
+    return `AI live · ${meta.modelsUsed.join(", ")} · prompt ${meta.promptVersion}`;
+  }
+
+  if (meta.mode === "partial") {
+    const total = meta.aiResults + meta.fallbackResults;
+    return `Partial: ${meta.aiResults} of ${total} by AI, rest are rule-based estimates`;
+  }
+
+  return "Backup mode: AI busy or unavailable, showing rule-based estimates. Every card needs human verification.";
+}
+
 function cloneResult(result: TriageResult): QueueItem {
   return {
     id: result.id,
@@ -67,10 +88,14 @@ export function queueReducer(state: QueueState, action: QueueAction): QueueState
       const items = action.results.map(cloneResult);
       const criticalCount = items.filter((item) => item.report.urgency === "critical").length;
       const verificationCount = items.filter((item) => item.needsVerification).length;
+      const statusText = formatStatusBadgeText(action.meta);
       return {
         items,
-        meta: { ...action.meta },
-        announcement: `Triage complete: ${criticalCount} critical, ${verificationCount} need verification`
+        meta: {
+          ...action.meta,
+          modelsUsed: [...action.meta.modelsUsed]
+        },
+        announcement: `Triage complete: ${criticalCount} critical, ${verificationCount} need verification. ${statusText}`
       };
     }
 

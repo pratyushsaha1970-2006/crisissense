@@ -1,20 +1,31 @@
-import { GoogleGenAI, type GenerateContentConfig } from "@google/genai";
+import { GoogleGenAI, ThinkingLevel, type GenerateContentConfig } from "@google/genai";
 
 export interface LlmGenerateJsonArgs {
   system: string;
   user: string;
   jsonSchema: object;
   timeoutMs: number;
+  signal?: AbortSignal;
+}
+
+export interface LlmGenerateJsonResult {
+  text: string;
+  modelUsed: string;
 }
 
 export interface LlmClient {
-  generateJson(args: LlmGenerateJsonArgs): Promise<string>;
+  generateJson(args: LlmGenerateJsonArgs): Promise<LlmGenerateJsonResult>;
+}
+
+export interface GeminiEnvInput {
+  GEMINI_MODELS?: string;
+  GEMINI_MODEL?: string;
+  GEMINI_FALLBACK_MODEL?: string;
 }
 
 export interface GeminiClientOptions {
-  fallbackModel?: string;
-  sleep?: (ms: number) => Promise<void>;
-  baseBackoffMs?: number;
+  thinking?: string;
+  now?: () => number;
   generateContent?: (params: {
     model: string;
     contents: string;
@@ -22,12 +33,50 @@ export interface GeminiClientOptions {
   }) => Promise<{ text?: string }>;
 }
 
-const TRANSIENT_STATUSES = new Set([429, 503]);
-const MAX_TRANSIENT_RETRIES = 2;
-const DEFAULT_BASE_BACKOFF_MS = 500;
+const MAX_ATTEMPT_TIMEOUT_MS = 15_000;
+const COOLDOWN_429_MS = 60_000;
+const COOLDOWN_503_OR_TIMEOUT_MS = 20_000;
 
-function defaultSleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
+export function parseModelChain(env: GeminiEnvInput): string[] {
+  const fromList = (env.GEMINI_MODELS ?? "")
+    .split(",")
+    .map((m) => m.trim())
+    .filter((m) => m.length > 0);
+
+  const candidates =
+    fromList.length > 0
+      ? fromList
+      : [env.GEMINI_MODEL, env.GEMINI_FALLBACK_MODEL]
+          .map((m) => m?.trim() ?? "")
+          .filter((m) => m.length > 0);
+
+  const seen = new Set<string>();
+  const unique: string[] = [];
+  for (const model of candidates) {
+    if (!seen.has(model)) {
+      seen.add(model);
+      unique.push(model);
+    }
+  }
+  return unique;
+}
+
+function resolveThinkingLevel(raw?: string): ThinkingLevel {
+  const normalized = (raw ?? "low").trim().toUpperCase();
+  switch (normalized) {
+    case "MINIMAL":
+      return ThinkingLevel.MINIMAL;
+    case "LOW":
+      return ThinkingLevel.LOW;
+    case "MEDIUM":
+      return ThinkingLevel.MEDIUM;
+    case "HIGH":
+      return ThinkingLevel.HIGH;
+    case "XHIGH":
+      return ThinkingLevel.XHIGH;
+    default:
+      return ThinkingLevel.LOW;
+  }
 }
 
 function getHttpStatus(err: unknown): number | undefined {
@@ -41,124 +90,272 @@ function getErrorMessage(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
 }
 
+function redactErrorMessage(err: unknown, apiKey: string): string {
+  const raw = getErrorMessage(err);
+  const redacted = apiKey.length > 0 ? raw.split(apiKey).join("[REDACTED]") : raw;
+  return redacted.replace(/\s+/g, " ").trim().slice(0, 200);
+}
+
+function isTimeoutError(err: unknown): boolean {
+  if (err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError")) {
+    return true;
+  }
+  const msg = getErrorMessage(err).toLowerCase();
+  return msg.includes("timed out") || msg.includes("timeout");
+}
+
+function isRateLimitError(err: unknown): boolean {
+  if (getHttpStatus(err) === 429) {
+    return true;
+  }
+  return getErrorMessage(err).toUpperCase().includes("RESOURCE_EXHAUSTED");
+}
+
+function isUnavailableError(err: unknown): boolean {
+  if (getHttpStatus(err) === 503) {
+    return true;
+  }
+  return getErrorMessage(err).toUpperCase().includes("UNAVAILABLE");
+}
+
 function isSchemaRejectionError(err: unknown): boolean {
   return getHttpStatus(err) === 400 && getErrorMessage(err).toLowerCase().includes("schema");
 }
 
-function isTransientError(err: unknown): boolean {
+function isThinkingRejectionError(err: unknown): boolean {
+  return getHttpStatus(err) === 400 && getErrorMessage(err).toLowerCase().includes("thinking");
+}
+
+function formatAttemptReason(err: unknown, timedOut: boolean, apiKey: string): string {
+  if (timedOut || isTimeoutError(err)) {
+    return "timeout";
+  }
   const status = getHttpStatus(err);
-  return status !== undefined && TRANSIENT_STATUSES.has(status);
+  const name = err instanceof Error ? err.name : typeof err;
+  const msg = redactErrorMessage(err, apiKey);
+  if (status !== undefined) {
+    return `status=${status} ${msg}`.trim();
+  }
+  return `${name} ${msg}`.trim();
 }
 
 export function createGeminiClient(
   apiKey: string,
-  model: string,
+  modelsInput: readonly string[] | string,
   options: GeminiClientOptions = {}
 ): LlmClient {
+  const models = (
+    typeof modelsInput === "string"
+      ? [modelsInput.trim()]
+      : modelsInput.map((m) => m.trim())
+  ).filter((m) => m.length > 0);
+
+  if (models.length === 0) {
+    throw new Error("createGeminiClient requires at least one model");
+  }
+
   const ai = options.generateContent ? null : new GoogleGenAI({ apiKey });
   const generateContent =
     options.generateContent ??
     ((params: { model: string; contents: string; config: GenerateContentConfig }) =>
       ai!.models.generateContent(params));
 
-  const sleep = options.sleep ?? defaultSleep;
-  const baseBackoffMs = options.baseBackoffMs ?? DEFAULT_BASE_BACKOFF_MS;
-  const fallbackModel = options.fallbackModel?.trim() || undefined;
+  const now = options.now ?? (() => Date.now());
+  const thinkingLevel = resolveThinkingLevel(options.thinking ?? process.env.GEMINI_THINKING);
+  const modelsWithoutThinking = new Set<string>();
+  const modelCooldowns = new Map<string, number>();
 
-  async function callModelWithSafetyNet(
+  async function invokeSingleAttempt(
     targetModel: string,
     args: LlmGenerateJsonArgs,
-    signal: AbortSignal
-  ): Promise<string> {
-    let includeSchema = true;
-    let schemaRetried = false;
+    attemptTimeoutMs: number,
+    includeSchema: boolean,
+    includeThinking: boolean
+  ): Promise<{ text: string }> {
+    const attemptController = new AbortController();
+    let timedOut = false;
+    let timeoutId: ReturnType<typeof setTimeout> | undefined;
 
-    for (let transientAttempt = 0; transientAttempt <= MAX_TRANSIENT_RETRIES; transientAttempt++) {
-      if (signal.aborted) {
-        throw signal.reason instanceof Error ? signal.reason : new Error("Request aborted");
+    const onOuterAbort = () => {
+      attemptController.abort(args.signal?.reason ?? new Error("Request budget exceeded"));
+    };
+
+    if (args.signal) {
+      if (args.signal.aborted) {
+        throw args.signal.reason instanceof Error
+          ? args.signal.reason
+          : new Error("Request budget exceeded");
       }
+      args.signal.addEventListener("abort", onOuterAbort, { once: true });
+    }
 
-      const config: GenerateContentConfig = {
-        systemInstruction: args.system,
-        responseMimeType: "application/json",
-        temperature: 0,
-        abortSignal: signal
-      };
-      if (includeSchema) {
-        config.responseJsonSchema = args.jsonSchema;
-      }
+    const timeoutPromise = new Promise<never>((_resolve, reject) => {
+      timeoutId = setTimeout(() => {
+        timedOut = true;
+        const timeoutError = new Error(`Gemini request timed out after ${attemptTimeoutMs}ms`);
+        attemptController.abort(timeoutError);
+        reject(timeoutError);
+      }, attemptTimeoutMs);
+    });
 
-      try {
-        const response = await generateContent({
+    const config: GenerateContentConfig = {
+      systemInstruction: args.system,
+      responseMimeType: "application/json",
+      temperature: 0,
+      abortSignal: attemptController.signal
+    };
+    if (includeSchema) {
+      config.responseJsonSchema = args.jsonSchema;
+    }
+    if (includeThinking) {
+      config.thinkingConfig = { thinkingLevel };
+    }
+
+    try {
+      const response = await Promise.race([
+        generateContent({
           model: targetModel,
           contents: args.user,
           config
-        });
-        if (!response.text) {
-          throw new Error("Gemini returned an empty response");
-        }
-        return response.text;
+        }),
+        timeoutPromise
+      ]);
+
+      if (!response.text) {
+        throw new Error("Gemini returned an empty response");
+      }
+      return { text: response.text };
+    } catch (err) {
+      if (timedOut) {
+        const timeoutErr = err instanceof Error ? err : new Error("timeout");
+        Object.assign(timeoutErr, { isAttemptTimeout: true });
+        throw timeoutErr;
+      }
+      throw err;
+    } finally {
+      if (timeoutId !== undefined) {
+        clearTimeout(timeoutId);
+      }
+      if (args.signal) {
+        args.signal.removeEventListener("abort", onOuterAbort);
+      }
+    }
+  }
+
+  async function tryModel(
+    targetModel: string,
+    args: LlmGenerateJsonArgs,
+    callDeadline: number,
+    modelsLeftToTry: number
+  ): Promise<string> {
+    let includeSchema = true;
+    let schemaRetried = false;
+    let includeThinking = !modelsWithoutThinking.has(targetModel);
+    let thinkingRetried = false;
+    let attemptNumber = 0;
+
+    while (true) {
+      if (args.signal?.aborted) {
+        throw args.signal.reason instanceof Error
+          ? args.signal.reason
+          : new Error("Request budget exceeded");
+      }
+
+      const remainingBudget = callDeadline - now();
+      if (remainingBudget <= 0) {
+        const budgetErr = new Error("Request budget exceeded");
+        Object.assign(budgetErr, { isAttemptTimeout: true });
+        throw budgetErr;
+      }
+
+      const attemptTimeoutMs = Math.max(
+        1,
+        Math.min(MAX_ATTEMPT_TIMEOUT_MS, Math.floor(remainingBudget / modelsLeftToTry))
+      );
+
+      attemptNumber += 1;
+
+      try {
+        const result = await invokeSingleAttempt(
+          targetModel,
+          args,
+          attemptTimeoutMs,
+          includeSchema,
+          includeThinking
+        );
+        return result.text;
       } catch (err) {
-        if (signal.aborted) {
+        if (args.signal?.aborted) {
           throw err;
         }
 
-        if (includeSchema && !schemaRetried && isSchemaRejectionError(err)) {
+        const timedOut =
+          (typeof err === "object" &&
+            err !== null &&
+            "isAttemptTimeout" in err &&
+            err.isAttemptTimeout === true) ||
+          isTimeoutError(err);
+
+        const reason = formatAttemptReason(err, timedOut, apiKey);
+        console.warn(`[llm] model=${targetModel} attempt=${attemptNumber} failed: ${reason}`);
+
+        if (!timedOut && includeSchema && !schemaRetried && isSchemaRejectionError(err)) {
           console.warn("[llm] schema rejected, retrying in JSON-only mode");
           includeSchema = false;
           schemaRetried = true;
-          transientAttempt--;
           continue;
         }
 
-        if (isTransientError(err) && transientAttempt < MAX_TRANSIENT_RETRIES) {
-          const delayMs = baseBackoffMs * 2 ** transientAttempt;
-          await sleep(delayMs);
+        if (!timedOut && includeThinking && !thinkingRetried && isThinkingRejectionError(err)) {
+          console.warn(`[llm] model=${targetModel} thinking rejected, retrying without thinkingConfig`);
+          modelsWithoutThinking.add(targetModel);
+          includeThinking = false;
+          thinkingRetried = true;
           continue;
+        }
+
+        if (isRateLimitError(err)) {
+          modelCooldowns.set(targetModel, now() + COOLDOWN_429_MS);
+        } else if (timedOut || isUnavailableError(err)) {
+          modelCooldowns.set(targetModel, now() + COOLDOWN_503_OR_TIMEOUT_MS);
         }
 
         throw err;
       }
     }
-
-    throw new Error("Gemini request failed after retries");
   }
 
   return {
-    async generateJson(args: LlmGenerateJsonArgs): Promise<string> {
-      const controller = new AbortController();
-      let timeoutId: ReturnType<typeof setTimeout> | undefined;
+    async generateJson(args: LlmGenerateJsonArgs): Promise<LlmGenerateJsonResult> {
+      const currentTime = now();
+      const eligibleModels = models.filter((m) => (modelCooldowns.get(m) ?? 0) <= currentTime);
 
-      const timeoutPromise = new Promise<never>((_resolve, reject) => {
-        timeoutId = setTimeout(() => {
-          const timeoutError = new Error(`Gemini request timed out after ${args.timeoutMs}ms`);
-          controller.abort(timeoutError);
-          reject(timeoutError);
-        }, args.timeoutMs);
-      });
+      if (eligibleModels.length === 0) {
+        throw new Error("All Gemini models are in cooldown");
+      }
 
-      const workPromise = (async () => {
-        try {
-          return await callModelWithSafetyNet(model, args, controller.signal);
-        } catch (err) {
-          if (
-            fallbackModel &&
-            fallbackModel !== model &&
-            !controller.signal.aborted
-          ) {
-            return await callModelWithSafetyNet(fallbackModel, args, controller.signal);
-          }
-          throw err;
+      const callDeadline = currentTime + args.timeoutMs;
+      let lastError: unknown;
+
+      for (let i = 0; i < eligibleModels.length; i++) {
+        if (args.signal?.aborted) {
+          throw args.signal.reason instanceof Error
+            ? args.signal.reason
+            : new Error("Request budget exceeded");
         }
-      })();
 
-      try {
-        return await Promise.race([workPromise, timeoutPromise]);
-      } finally {
-        if (timeoutId !== undefined) {
-          clearTimeout(timeoutId);
+        const targetModel = eligibleModels[i]!;
+        const modelsLeftToTry = eligibleModels.length - i;
+
+        try {
+          const text = await tryModel(targetModel, args, callDeadline, modelsLeftToTry);
+          return { text, modelUsed: targetModel };
+        } catch (err) {
+          lastError = err;
         }
       }
+
+      throw lastError instanceof Error ? lastError : new Error("All Gemini models failed");
     }
   };
 }

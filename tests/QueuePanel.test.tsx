@@ -38,7 +38,7 @@ function makeItem(
 }
 
 describe("QueuePanel", () => {
-  it("renders Critical, High, Medium, Low sections in order with accurate summary counts", () => {
+  it("renders Critical, High, Medium, Low sections in order with accurate summary counts and AI live badge", () => {
     const items: QueueItem[] = [
       makeItem("m1", "low", false),
       makeItem("m2", "medium", true),
@@ -48,8 +48,12 @@ describe("QueuePanel", () => {
 
     const meta: TriageMeta = {
       promptVersion: "extractor.v1",
-      model: "gemini-2.5-flash",
-      aiAvailable: true
+      aiConfigured: true,
+      aiResults: 4,
+      fallbackResults: 0,
+      modelsUsed: ["gemini-2.5-flash", "gemini-2.5-flash-lite"],
+      mode: "ai",
+      circuitOpen: false
     };
 
     render(
@@ -76,15 +80,21 @@ describe("QueuePanel", () => {
     expect(screen.getByText("Medium: 1")).toBeTruthy();
     expect(screen.getByText("Low: 1")).toBeTruthy();
     expect(screen.getByText("Needs verification: 2")).toBeTruthy();
-    expect(screen.getByText("AI model: gemini-2.5-flash · prompt extractor.v1")).toBeTruthy();
+    expect(
+      screen.getByText("AI live · gemini-2.5-flash, gemini-2.5-flash-lite · prompt extractor.v1")
+    ).toBeTruthy();
   });
 
-  it('shows "AI unavailable: rule-based estimates" when aiAvailable is false', () => {
-    const items: QueueItem[] = [makeItem("m1", "high", true)];
+  it("shows the Partial status badge when mode is partial", () => {
+    const items: QueueItem[] = [makeItem("m1", "high", true), makeItem("m2", "low", false)];
     const meta: TriageMeta = {
       promptVersion: "extractor.v1",
-      model: "rule-based",
-      aiAvailable: false
+      aiConfigured: true,
+      aiResults: 1,
+      fallbackResults: 1,
+      modelsUsed: ["gemini-2.5-flash"],
+      mode: "partial",
+      circuitOpen: false
     };
 
     render(
@@ -98,6 +108,64 @@ describe("QueuePanel", () => {
       />
     );
 
-    expect(screen.getByText("AI unavailable: rule-based estimates")).toBeTruthy();
+    expect(
+      screen.getByText("Partial: 1 of 2 by AI, rest are rule-based estimates")
+    ).toBeTruthy();
+  });
+
+  it("shows the Backup mode badge when aiConfigured is true and mode is backup", () => {
+    const items: QueueItem[] = [makeItem("m1", "high", true)];
+    const meta: TriageMeta = {
+      promptVersion: "extractor.v1",
+      aiConfigured: true,
+      aiResults: 0,
+      fallbackResults: 1,
+      modelsUsed: [],
+      mode: "backup",
+      circuitOpen: true
+    };
+
+    render(
+      <QueuePanel
+        items={items}
+        meta={meta}
+        onConfirm={vi.fn()}
+        onEdit={vi.fn()}
+        onReject={vi.fn()}
+        onUndoReject={vi.fn()}
+      />
+    );
+
+    expect(
+      screen.getByText(
+        "Backup mode: AI busy or unavailable, showing rule-based estimates. Every card needs human verification."
+      )
+    ).toBeTruthy();
+  });
+
+  it('shows "AI not configured, rule-based estimates only" when aiConfigured is false', () => {
+    const items: QueueItem[] = [makeItem("m1", "high", true)];
+    const meta: TriageMeta = {
+      promptVersion: "extractor.v1",
+      aiConfigured: false,
+      aiResults: 0,
+      fallbackResults: 1,
+      modelsUsed: [],
+      mode: "backup",
+      circuitOpen: false
+    };
+
+    render(
+      <QueuePanel
+        items={items}
+        meta={meta}
+        onConfirm={vi.fn()}
+        onEdit={vi.fn()}
+        onReject={vi.fn()}
+        onUndoReject={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText("AI not configured, rule-based estimates only")).toBeTruthy();
   });
 });

@@ -1,43 +1,42 @@
 import express, { type Express, type NextFunction, type Request, type Response } from "express";
 import helmet from "helmet";
-import { createGeminiClient, type LlmClient } from "./triage/llm.js";
+import { CircuitBreaker } from "./triage/circuitBreaker.js";
+import { createGeminiClient, parseModelChain, type LlmClient } from "./triage/llm.js";
 import { TriageRequestSchema } from "./triage/schema.js";
-import { triage } from "./triage/triageService.js";
+import { triage, TriageCache } from "./triage/triageService.js";
 
 export interface AppDependencies {
   llm?: LlmClient | null;
+  circuitBreaker?: CircuitBreaker;
+  cache?: TriageCache;
 }
 
-function resolveLlm(deps?: AppDependencies): {
-  llm: LlmClient | null;
-  model: string;
-  aiAvailable: boolean;
-} {
+function resolveLlm(deps?: AppDependencies): LlmClient | null {
   if (deps?.llm !== undefined) {
-    if (deps.llm === null) {
-      return { llm: null, model: "rule-based", aiAvailable: false };
-    }
-    const envModel = process.env.GEMINI_MODEL?.trim();
-    return { llm: deps.llm, model: envModel || "gemini", aiAvailable: true };
+    return deps.llm;
   }
 
   const apiKey = process.env.GEMINI_API_KEY?.trim();
-  const model = process.env.GEMINI_MODEL?.trim();
-  const fallbackModel = process.env.GEMINI_FALLBACK_MODEL?.trim() || undefined;
-  if (apiKey && model) {
-    return {
-      llm: createGeminiClient(apiKey, model, { fallbackModel }),
-      model,
-      aiAvailable: true
-    };
+  const models = parseModelChain({
+    GEMINI_MODELS: process.env.GEMINI_MODELS,
+    GEMINI_MODEL: process.env.GEMINI_MODEL,
+    GEMINI_FALLBACK_MODEL: process.env.GEMINI_FALLBACK_MODEL
+  });
+
+  if (apiKey && models.length > 0) {
+    return createGeminiClient(apiKey, models, {
+      thinking: process.env.GEMINI_THINKING
+    });
   }
 
-  return { llm: null, model: "rule-based", aiAvailable: false };
+  return null;
 }
 
 export function createApp(deps?: AppDependencies): Express {
   const app = express();
-  const { llm, model, aiAvailable } = resolveLlm(deps);
+  const llm = resolveLlm(deps);
+  const circuitBreaker = deps?.circuitBreaker ?? new CircuitBreaker();
+  const cache = deps?.cache ?? new TriageCache();
 
   app.use(helmet());
   app.use(express.json({ limit: "100kb" }));
@@ -55,15 +54,8 @@ export function createApp(deps?: AppDependencies): Express {
         return;
       }
 
-      const results = await triage(parsed.data.messages, llm);
-      res.status(200).json({
-        results,
-        meta: {
-          promptVersion: "extractor.v1",
-          model,
-          aiAvailable
-        }
-      });
+      const { results, meta } = await triage(parsed.data.messages, llm, { circuitBreaker, cache });
+      res.status(200).json({ results, meta });
     } catch (error) {
       next(error);
     }

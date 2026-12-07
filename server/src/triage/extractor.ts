@@ -1,11 +1,26 @@
+import { CircuitBreaker } from "./circuitBreaker.js";
 import { geminiExtractorSchema } from "./geminiSchema.js";
 import type { LlmClient } from "./llm.js";
 import { buildUserContent, loadPrompt, type PromptMessageItem } from "./promptBuilder.js";
 import { type ExtractedReport, ExtractorResponseSchema } from "./schema.js";
 
-const BATCH_SIZE = 10;
-const EXTRACT_TIMEOUT_MS = 20_000;
-const MAX_ATTEMPTS = 2;
+const BATCH_SIZE = 4;
+const MAX_CONCURRENCY = 3;
+const REQUEST_BUDGET_MS = 55_000;
+const MAX_PARSE_ATTEMPTS = 2;
+
+export interface ExtractOptions {
+  circuitBreaker?: CircuitBreaker;
+  requestBudgetMs?: number;
+  now?: () => number;
+}
+
+export interface ExtractSummary {
+  reports: Map<string, ExtractedReport>;
+  modelsById: Map<string, string>;
+  modelsUsed: string[];
+  circuitOpen: boolean;
+}
 
 function formatSafeError(err: unknown): string {
   const name = err instanceof Error ? err.name : typeof err;
@@ -17,35 +32,54 @@ function formatSafeError(err: unknown): string {
   const apiKey = process.env.GEMINI_API_KEY;
   const redacted =
     apiKey && apiKey.length > 0 ? rawMessage.split(apiKey).join("[REDACTED]") : rawMessage;
-  const message = redacted.replace(/\s+/g, " ").trim().slice(0, 300);
+  const message = redacted.replace(/\s+/g, " ").trim().slice(0, 200);
 
-  const parts = [name];
+  if (name === "TimeoutError" || name === "AbortError" || message.toLowerCase().includes("timeout")) {
+    return "timeout";
+  }
   if (status !== undefined) {
-    parts.push(`status=${status}`);
+    return `status=${status} ${message}`.trim();
   }
-  if (message.length > 0) {
-    parts.push(message);
-  }
-  return parts.join(" ");
+  return `${name} ${message}`.trim();
 }
 
 async function extractBatch(
   batch: readonly PromptMessageItem[],
+  batchIndex: number,
   system: string,
-  llm: LlmClient
-): Promise<Map<string, ExtractedReport>> {
+  llm: LlmClient,
+  signal: AbortSignal,
+  timeoutMs: number
+): Promise<{ reports: Map<string, ExtractedReport>; modelUsed: string } | null> {
   const user = buildUserContent(batch);
   const validIds = new Set(batch.map((item) => item.id));
 
-  for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+  for (let attempt = 1; attempt <= MAX_PARSE_ATTEMPTS; attempt++) {
+    if (signal.aborted) {
+      return null;
+    }
+
+    let rawText: string;
+    let modelUsed: string;
+
     try {
-      const rawText = await llm.generateJson({
+      const response = await llm.generateJson({
         system,
         user,
         jsonSchema: geminiExtractorSchema,
-        timeoutMs: EXTRACT_TIMEOUT_MS
+        timeoutMs,
+        signal
       });
+      rawText = response.text;
+      modelUsed = response.modelUsed;
+    } catch (err) {
+      console.warn(
+        `[extractor] batch=${batchIndex + 1} attempt=${attempt} failed: ${formatSafeError(err)}`
+      );
+      return null;
+    }
 
+    try {
       const parsed: unknown = JSON.parse(rawText);
       const validated = ExtractorResponseSchema.safeParse(parsed);
       if (!validated.success) {
@@ -54,8 +88,10 @@ async function extractBatch(
           .map((issue) => `${issue.path.join(".") || "<root>"}: ${issue.message}`)
           .join("; ")
           .replace(/\s+/g, " ")
-          .slice(0, 300);
-        console.warn(`[extractor] attempt ${attempt + 1} failed: ZodError ${issues}`);
+          .slice(0, 240);
+        console.warn(
+          `[extractor] model=${modelUsed} batch=${batchIndex + 1} attempt=${attempt} failed: ZodError ${issues}`
+        );
         continue;
       }
 
@@ -65,33 +101,117 @@ async function extractBatch(
           byId.set(report.id, report);
         }
       }
-      return byId;
+      return { reports: byId, modelUsed };
     } catch (err) {
-      console.warn(`[extractor] attempt ${attempt + 1} failed: ${formatSafeError(err)}`);
+      console.warn(
+        `[extractor] model=${modelUsed} batch=${batchIndex + 1} attempt=${attempt} failed: ${formatSafeError(err)}`
+      );
     }
   }
 
-  return new Map<string, ExtractedReport>();
+  return null;
 }
 
 export async function extract(
   items: readonly PromptMessageItem[],
-  llm: LlmClient
-): Promise<Map<string, ExtractedReport>> {
-  const results = new Map<string, ExtractedReport>();
-  if (items.length === 0) {
-    return results;
+  llm: LlmClient,
+  options: ExtractOptions = {}
+): Promise<ExtractSummary> {
+  const reports = new Map<string, ExtractedReport>();
+  const modelsById = new Map<string, string>();
+  const modelsUsed: string[] = [];
+  const seenModels = new Set<string>();
+  const circuitBreaker = options.circuitBreaker ?? new CircuitBreaker();
+
+  if (items.length === 0 || circuitBreaker.isOpen()) {
+    return {
+      reports,
+      modelsById,
+      modelsUsed,
+      circuitOpen: circuitBreaker.isOpen()
+    };
   }
 
-  const system = loadPrompt("extractor", 1);
+  const now = options.now ?? (() => Date.now());
+  const requestBudgetMs = options.requestBudgetMs ?? REQUEST_BUDGET_MS;
+  const deadline = now() + requestBudgetMs;
+  const budgetController = new AbortController();
 
+  const budgetExpiredPromise = new Promise<null>((resolve) => {
+    const timer = setTimeout(() => {
+      budgetController.abort(new Error(`Triage request budget (${requestBudgetMs}ms) exceeded`));
+      resolve(null);
+    }, requestBudgetMs);
+
+    budgetController.signal.addEventListener("abort", () => clearTimeout(timer), { once: true });
+  });
+
+  const system = loadPrompt("extractor", 1);
+  const batches: PromptMessageItem[][] = [];
   for (let i = 0; i < items.length; i += BATCH_SIZE) {
-    const batch = items.slice(i, i + BATCH_SIZE);
-    const batchResults = await extractBatch(batch, system, llm);
-    for (const [id, report] of batchResults) {
-      results.set(id, report);
+    batches.push(items.slice(i, i + BATCH_SIZE));
+  }
+
+  async function runSingleBatch(index: number): Promise<void> {
+    const remainingMs = deadline - now();
+    if (remainingMs <= 0 || budgetController.signal.aborted || circuitBreaker.isOpen()) {
+      return;
+    }
+
+    const batch = batches[index]!;
+    const timeoutMs = remainingMs;
+    const outcome = await Promise.race([
+      extractBatch(batch, index, system, llm, budgetController.signal, timeoutMs),
+      budgetExpiredPromise
+    ]);
+
+    if (outcome !== null) {
+      circuitBreaker.recordSuccess();
+      if (!seenModels.has(outcome.modelUsed)) {
+        seenModels.add(outcome.modelUsed);
+        modelsUsed.push(outcome.modelUsed);
+      }
+      for (const [id, report] of outcome.reports) {
+        reports.set(id, report);
+        modelsById.set(id, outcome.modelUsed);
+      }
+    } else {
+      circuitBreaker.recordFailure();
     }
   }
 
-  return results;
+  let nextBatchIndex = 0;
+
+  async function runWorker(): Promise<void> {
+    while (true) {
+      const index = nextBatchIndex;
+      if (index >= batches.length) {
+        return;
+      }
+      nextBatchIndex += 1;
+      await runSingleBatch(index);
+    }
+  }
+
+  try {
+    if (circuitBreaker.getState() === "half-open" && batches.length > 0) {
+      nextBatchIndex = 1;
+      await runSingleBatch(0);
+    }
+
+    if (!circuitBreaker.isOpen() && nextBatchIndex < batches.length) {
+      const remainingBatches = batches.length - nextBatchIndex;
+      const workerCount = Math.min(MAX_CONCURRENCY, remainingBatches);
+      await Promise.all(Array.from({ length: workerCount }, () => runWorker()));
+    }
+  } finally {
+    budgetController.abort();
+  }
+
+  return {
+    reports,
+    modelsById,
+    modelsUsed,
+    circuitOpen: circuitBreaker.isOpen()
+  };
 }
