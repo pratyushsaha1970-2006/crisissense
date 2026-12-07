@@ -48,5 +48,55 @@
     ],
     "fallbackCount": 40
   },
-  "ai": null
+  "ai": {
+    "version": "labelled-set.v1",
+    "evaluatedAt": "2026-12-07T16:22:00.211Z",
+    "mode": "ai",
+    "modelsUsed": [
+      "gemini-3.5-flash-lite"
+    ],
+    "count": 40,
+    "totals": {
+      "count": 40,
+      "urgencyAccuracy": 0.825,
+      "criticalRecall": 1,
+      "locationAccuracy": 0.95,
+      "unknownStaysUnknownRate": 0.8888888888888888,
+      "peopleAccuracy": 0.95,
+      "languageAccuracy": 0.9,
+      "injectionDetection": 1,
+      "prankDetection": 1,
+      "hallucinationRate": 0,
+      "removedFacts": 0,
+      "assertedFacts": 81,
+      "fallbackCount": 18
+    },
+    "confusionMatrix": [
+      [
+        15,
+        0,
+        0,
+        0
+      ],
+      [
+        2,
+        4,
+        2,
+        1
+      ],
+      [
+        0,
+        0,
+        3,
+        2
+      ],
+      [
+        0,
+        0,
+        0,
+        11
+      ]
+    ],
+    "fallbackCount": 18
+  }
 }
