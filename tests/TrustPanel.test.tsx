@@ -50,8 +50,11 @@ describe("TrustPanel", () => {
       screen.getByText("AI evaluation not run yet. Run npm run eval -- --ai, then npm run trust:build.")
     ).toBeTruthy();
 
-    expect(screen.getByText("Urgency accuracy")).toBeTruthy();
-    expect(screen.getByText("72.5%")).toBeTruthy();
+    expect(screen.getByText("Urgency accuracy (strict)")).toBeTruthy();
+    expect(screen.getByText("Urgency accuracy (lenient)")).toBeTruthy();
+    expect(screen.getByText("Critical precision")).toBeTruthy();
+    expect(screen.getByText("AI coverage")).toBeTruthy();
+    expect(screen.getAllByText("72.5%").length).toBeGreaterThanOrEqual(2);
     expect(screen.getAllByText("100.0%").length).toBeGreaterThanOrEqual(4);
 
     const caption = container.querySelector("table caption");
@@ -80,5 +83,44 @@ describe("TrustPanel", () => {
 
     render(<TrustPanel report={zeroFactsReport} />);
     expect(screen.getByText("n/a (0 facts checked)")).toBeTruthy();
+  });
+
+  it("displays honest AI coverage notice and per-language breakdown table for AI runs", () => {
+    const aiAndOfflineReport: TrustReport = {
+      offline: SAMPLE_REPORT.offline,
+      ai: {
+        ...SAMPLE_REPORT.offline!,
+        mode: "ai",
+        modelsUsed: ["gemini-3.5-flash-lite"],
+        fallbackCount: 18,
+        totals: {
+          ...SAMPLE_REPORT.offline!.totals,
+          strictUrgencyAccuracy: 0.675,
+          urgencyAccuracy: 0.825,
+          criticalPrecision: 0.882,
+          fallbackCount: 18,
+          aiCoverage: 0.55
+        },
+        perLanguage: {
+          english: { n: 21, urgencyAccuracy: 0.81, locationAccuracy: 0.952 },
+          hindi: { n: 7, urgencyAccuracy: 0.714, locationAccuracy: 1 },
+          bengali: { n: 9, urgencyAccuracy: 1, locationAccuracy: 0.889 },
+          code_mixed: { n: 2, urgencyAccuracy: 0.5, locationAccuracy: 1 },
+          other: { n: 1, urgencyAccuracy: 1, locationAccuracy: 1 }
+        }
+      }
+    };
+
+    render(<TrustPanel report={aiAndOfflineReport} />);
+    expect(
+      screen.getByText("AI handled 22 of 40; the rest used the rule backup.")
+    ).toBeTruthy();
+    expect(screen.getByText("55.0%")).toBeTruthy();
+    expect(screen.getByText("67.5%")).toBeTruthy();
+    expect(screen.getByText("82.5%")).toBeTruthy();
+    expect(screen.getByText("88.2%")).toBeTruthy();
+    expect(
+      screen.getByRole("table", { name: "AI pipeline accuracy by language" })
+    ).toBeTruthy();
   });
 });

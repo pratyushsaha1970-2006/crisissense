@@ -227,15 +227,22 @@ export const hi: Record<TranslationKey, string> = {
   "trust.offlineMissing":
     "ऑफ़लाइन मूल्यांकन अभी नहीं चला है। npm run eval -- --offline चलाएँ, फिर npm run trust:build चलाएँ।",
   "trust.columnMeta": "{version} · {count} आइटम · {date}",
+  "trust.aiCoverageNote": "AI ने {total} में से {handled} संभाले; बाकी में नियम बैकअप उपयोग हुआ।",
   "trust.na": "लागू नहीं",
   "trust.naZeroFacts": "लागू नहीं (0 तथ्य जाँचे गए)",
   "trust.fallbackRatio": "{fallback} / {total}",
-  "trust.metric.urgencyAccuracy.label": "तात्कालिकता सटीकता",
+  "trust.metric.strictUrgencyAccuracy.label": "तात्कालिकता सटीकता (कठोर)",
+  "trust.metric.strictUrgencyAccuracy.explanation":
+    "अनुमान पहली लेबल की गई प्राथमिकता से सटीक मेल खाता है।",
+  "trust.metric.urgencyAccuracy.label": "तात्कालिकता सटीकता (लचीली)",
   "trust.metric.urgencyAccuracy.explanation":
-    "लेबल की गई प्राथमिकता से सटीक या स्वीकृत मिलान।",
+    "अनुमान किसी भी अनुमत लेबल की गई प्राथमिकता से मेल खाता है।",
   "trust.metric.criticalRecall.label": "अति गंभीर रिकॉल",
   "trust.metric.criticalRecall.explanation":
     "वास्तविक अति गंभीर आपात स्थितियों को कम आंके बिना पकड़ने की दर।",
+  "trust.metric.criticalPrecision.label": "अति गंभीर प्रिसिजन",
+  "trust.metric.criticalPrecision.explanation":
+    "अति गंभीर अनुमानित रिपोर्टों में वास्तव में अपेक्षित अति गंभीर का हिस्सा।",
   "trust.metric.locationAccuracy.label": "स्थान सटीकता",
   "trust.metric.locationAccuracy.explanation":
     "निकाला गया स्थान लेबल किए गए क्षेत्र या कस्बे से मेल खाता है।",
@@ -257,11 +264,19 @@ export const hi: Record<TranslationKey, string> = {
   "trust.metric.hallucinationRate.label": "भ्रामक तथ्य दर",
   "trust.metric.hallucinationRate.explanation":
     "ग्राउंड-चेक सत्यापन द्वारा हटाए गए बिना-सबूत तथ्य।",
+  "trust.metric.aiCoverage.label": "AI कवरेज",
+  "trust.metric.aiCoverage.explanation":
+    "नियम बैकअप के बजाय AI द्वारा संभाले गए संदेशों का हिस्सा।",
   "trust.metric.fallbackCount.label": "फ़ॉलबैक संख्या",
   "trust.metric.fallbackCount.explanation":
     "AI के बजाय नियम बैकअप द्वारा संभाले गए संदेश।",
   "trust.matrixCaption": "{title} तात्कालिकता कन्फ्यूजन मैट्रिक्स (अपेक्षित पंक्तियाँ बनाम अनुमानित कॉलम)",
   "trust.matrixCorner": "अपेक्षित \\ अनुमानित",
+  "trust.perLang.caption": "{title} भाषा के अनुसार सटीकता",
+  "trust.perLang.language": "भाषा",
+  "trust.perLang.n": "n",
+  "trust.perLang.urgency": "तात्कालिकता (लचीली)",
+  "trust.perLang.location": "स्थान",
   "trust.caveat":
     "बेंचमार्क चेतावनी: ऊपर दिए गए आँकड़े 40-संदेशों के सिंथेटिक सेट पर आधारित हैं और वास्तविक आपदा में प्रदर्शन की गारंटी नहीं देते। डिस्पैच से पहले ऑपरेटर को चिह्नित रिपोर्ट सत्यापित करनी होगी।",
 

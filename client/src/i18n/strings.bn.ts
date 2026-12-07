@@ -227,15 +227,22 @@ export const bn: Record<TranslationKey, string> = {
   "trust.offlineMissing":
     "অফলাইন মূল্যায়ন এখনও চালানো হয়নি। npm run eval -- --offline চালান, তারপর npm run trust:build চালান।",
   "trust.columnMeta": "{version} · {count}টি নমুনা · {date}",
+  "trust.aiCoverageNote": "AI {total}টির মধ্যে {handled}টি সামলেছে; বাকিগুলো নিয়ম ব্যাকআপে হয়েছে।",
   "trust.na": "প্রযোজ্য নয়",
   "trust.naZeroFacts": "প্রযোজ্য নয় (০টি তথ্য যাচাই)",
   "trust.fallbackRatio": "{fallback} / {total}",
-  "trust.metric.urgencyAccuracy.label": "জরুরি স্তরের সঠিকতা",
+  "trust.metric.strictUrgencyAccuracy.label": "জরুরি স্তরের সঠিকতা (কঠোর)",
+  "trust.metric.strictUrgencyAccuracy.explanation":
+    "অনুমানটি প্রথম লেবেল করা অগ্রাধিকারের সাথে সরাসরি মেলে।",
+  "trust.metric.urgencyAccuracy.label": "জরুরি স্তরের সঠিকতা (নমনীয়)",
   "trust.metric.urgencyAccuracy.explanation":
-    "লেবেল করা অগ্রাধিকারের সাথে সঠিক বা অনুমোদিত মিল।",
-  "trust.metric.criticalRecall.label": "জরুরি সংকট শনাক্তকরণ",
+    "অনুমানটি অনুমোদিত যেকোনো অগ্রাধিকারের সাথে মেলে।",
+  "trust.metric.criticalRecall.label": "জরুরি সংকট রিকল",
   "trust.metric.criticalRecall.explanation":
     "কম গুরুত্ব না দেখিয়ে প্রকৃত সংকটপূর্ণ বার্তা ধরার হার।",
+  "trust.metric.criticalPrecision.label": "জরুরি সংকট প্রিসিশন",
+  "trust.metric.criticalPrecision.explanation":
+    "জরুরি সংকট হিসেবে চিহ্নিত রিপোর্টগুলোর মধ্যে প্রকৃত সংকটের অনুপাত।",
   "trust.metric.locationAccuracy.label": "স্থানের সঠিকতা",
   "trust.metric.locationAccuracy.explanation":
     "উদ্ধৃত স্থান লেবেল করা এলাকা বা শহরের সাথে মেলে।",
@@ -257,11 +264,19 @@ export const bn: Record<TranslationKey, string> = {
   "trust.metric.hallucinationRate.label": "ভিত্তিহীন তথ্যের হার",
   "trust.metric.hallucinationRate.explanation":
     "গ্রাউন্ড-চেক যাচাইয়ে বাদ পড়া অসমর্থিত তথ্য।",
+  "trust.metric.aiCoverage.label": "AI কভারেজ",
+  "trust.metric.aiCoverage.explanation":
+    "নিয়ম ব্যাকআপের বদলে AI দ্বারা প্রক্রিয়াকৃত বার্তার অনুপাত।",
   "trust.metric.fallbackCount.label": "ফলব্যাক সংখ্যা",
   "trust.metric.fallbackCount.explanation":
     "AI-এর বদলে নিয়ম ব্যাকআপ দ্বারা প্রক্রিয়াকৃত বার্তা।",
   "trust.matrixCaption": "{title} জরুরি স্তরের কনফিউশন ম্যাট্রিক্স (প্রত্যাশিত সারি বনাম অনুমান কলাম)",
   "trust.matrixCorner": "প্রত্যাশিত \\ অনুমান",
+  "trust.perLang.caption": "{title} ভাষা অনুযায়ী সঠিকতা",
+  "trust.perLang.language": "ভাষা",
+  "trust.perLang.n": "n",
+  "trust.perLang.urgency": "জরুরি স্তর (নমনীয়)",
+  "trust.perLang.location": "স্থান",
   "trust.caveat":
     "বেঞ্চমার্ক সতর্কতা: উপরের ফলাফল ৪০টি কৃত্রিম নমুনা বার্তার উপর ভিত্তি করে তৈরি এবং বাস্তব দুর্যোগে নির্ভুলতার নিশ্চয়তা দেয় না। ডিসপ্যাচের আগে অপারেটরকে অবশ্যই চিহ্নিত রিপোর্ট যাচাই করতে হবে।",
 

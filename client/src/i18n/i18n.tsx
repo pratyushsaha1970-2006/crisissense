@@ -13,14 +13,14 @@ const DICTS: Readonly<Record<UiLanguage, Record<TranslationKey, string>>> = {
   bn
 };
 
-export function normalizeUiLanguage(raw: string | null | undefined): UiLanguage {
+function normalizeUiLanguage(raw: string | null | undefined): UiLanguage {
   if (raw === "hi" || raw === "bn" || raw === "en") {
     return raw;
   }
   return "en";
 }
 
-export function formatTranslation(
+function formatTranslation(
   dict: Record<TranslationKey, string>,
   key: TranslationKey,
   vars?: Record<string, string | number>

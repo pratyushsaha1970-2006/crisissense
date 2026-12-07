@@ -40,7 +40,19 @@ describe("buildTrustReport", () => {
       mode: "offline",
       modelsUsed: [],
       count: 2,
-      totals: FAKE_OFFLINE.totals,
+      totals: {
+        ...FAKE_OFFLINE.totals,
+        strictUrgencyAccuracy: 0.5,
+        criticalPrecision: 1,
+        aiCoverage: 0
+      },
+      perLanguage: {
+        english: { n: 0, urgencyAccuracy: 0, locationAccuracy: 0 },
+        hindi: { n: 0, urgencyAccuracy: 0, locationAccuracy: 0 },
+        bengali: { n: 0, urgencyAccuracy: 0, locationAccuracy: 0 },
+        code_mixed: { n: 0, urgencyAccuracy: 0, locationAccuracy: 0 },
+        other: { n: 0, urgencyAccuracy: 0, locationAccuracy: 0 }
+      },
       confusionMatrix: FAKE_OFFLINE.confusionMatrix,
       fallbackCount: 2
     });

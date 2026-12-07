@@ -29,13 +29,13 @@ export function formatSimTime(simMinute: number): string {
   return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
 }
 
-export const NightShiftEventSchema = z.object({
+const NightShiftEventSchema = z.object({
   id: z.string().min(1),
   at: z.string().regex(TIME_RE, "Expected HH:MM 24-hour clock string"),
   text: z.string().min(1).max(1000)
 });
 
-export const NightShiftWaveSchema = z.object({
+const NightShiftWaveSchema = z.object({
   wave: z.number().int().min(1).max(6),
   label: z.string().min(1),
   events: z.array(NightShiftEventSchema).min(1).max(10)

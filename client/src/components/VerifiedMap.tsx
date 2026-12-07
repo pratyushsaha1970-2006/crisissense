@@ -29,7 +29,7 @@ const MARKER_STYLE_BY_URGENCY: Readonly<
 
 const URGENCY_COLUMNS: readonly UrgencyLevel[] = ["critical", "high", "medium", "low"];
 
-export function formatPinSummary(pin: VerifiedPlacePin, t: TranslateFn): string {
+function formatPinSummary(pin: VerifiedPlacePin, t: TranslateFn): string {
   const chunks = URGENCY_COLUMNS.filter((level) => pin.counts[level] > 0).map((level) =>
     t(`map.countChunk.${level}` as TranslationKey, { count: pin.counts[level] })
   );

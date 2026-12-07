@@ -16,7 +16,7 @@ export const version = 1;
 
 const PRIORITIZER_TIMEOUT_MS = 20_000;
 
-export const PrioritizerDecisionSchema = z
+const PrioritizerDecisionSchema = z
   .object({
     id: z.string().min(1).max(20),
     urgency: z.enum(URGENCY),
@@ -25,7 +25,7 @@ export const PrioritizerDecisionSchema = z
   })
   .strict();
 
-export const PrioritizerResponseSchema = z
+const PrioritizerResponseSchema = z
   .object({
     decisions: z.array(PrioritizerDecisionSchema).max(50)
   })
@@ -58,7 +58,7 @@ function escapeTagContent(text: string): string {
   return text.replace(/</g, "＜").replace(/>/g, "＞");
 }
 
-export function buildPrioritizerUserContent(items: readonly PrioritizerItemInput[]): string {
+function buildPrioritizerUserContent(items: readonly PrioritizerItemInput[]): string {
   const payload = items.map((item) => ({
     id: item.id,
     text: item.maskedText,
@@ -83,7 +83,7 @@ export async function run(
     return [];
   }
 
-  let aiDecisionsById = new Map<string, z.infer<typeof PrioritizerDecisionSchema>>();
+  const aiDecisionsById = new Map<string, z.infer<typeof PrioritizerDecisionSchema>>();
   let aiModelUsed: string | undefined;
   let fallbackReasonNote: string | undefined;
 

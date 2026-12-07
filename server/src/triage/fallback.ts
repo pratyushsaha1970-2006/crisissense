@@ -504,7 +504,7 @@ export function ruleBasedReport(id: string, text: string): ExtractedReport {
 
   let criticalHits = findKeywordMatchesWithSpans(nfcText, CRITICAL_KEYWORDS);
   let highHits = findKeywordMatchesWithSpans(nfcText, HIGH_KEYWORDS);
-  let mediumHits = findKeywordMatchesWithSpans(nfcText, MEDIUM_KEYWORDS);
+  const mediumHits = findKeywordMatchesWithSpans(nfcText, MEDIUM_KEYWORDS);
 
   // Negation / resolution updates cancel injury and fire life-safety matches.
   if (hasNegationOrStatus) {

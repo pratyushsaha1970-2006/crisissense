@@ -5,8 +5,10 @@ type TranslateFn = (key: TranslationKey, vars?: Record<string, string | number>)
 
 export interface TrustReportTotals {
   count: number;
+  strictUrgencyAccuracy?: number;
   urgencyAccuracy: number;
   criticalRecall: number | null;
+  criticalPrecision?: number | null;
   locationAccuracy: number;
   unknownStaysUnknownRate: number | null;
   peopleAccuracy: number;
@@ -17,7 +19,16 @@ export interface TrustReportTotals {
   removedFacts: number;
   assertedFacts: number;
   fallbackCount: number;
+  aiCoverage?: number;
 }
+
+export interface LanguageBreakdownMetric {
+  n: number;
+  urgencyAccuracy: number;
+  locationAccuracy: number;
+}
+
+export type LanguageGroupKey = "english" | "hindi" | "bengali" | "code_mixed" | "other";
 
 export interface TrustReportEntry {
   version: string;
@@ -26,6 +37,7 @@ export interface TrustReportEntry {
   modelsUsed: string[];
   count: number;
   totals: TrustReportTotals;
+  perLanguage?: Record<LanguageGroupKey, LanguageBreakdownMetric>;
   confusionMatrix: number[][];
   fallbackCount: number;
 }
@@ -60,7 +72,21 @@ function fmtPct(value: number | null, t: TranslateFn): string {
   return `${(value * 100).toFixed(1)}%`;
 }
 
+const LANGUAGE_ROWS: readonly { key: LanguageGroupKey; labelKey: TranslationKey }[] = [
+  { key: "english", labelKey: "lang.english" },
+  { key: "hindi", labelKey: "lang.hindi" },
+  { key: "bengali", labelKey: "lang.bengali" },
+  { key: "code_mixed", labelKey: "lang.code_mixed" },
+  { key: "other", labelKey: "lang.other" }
+];
+
 const METRICS: readonly MetricDefinition[] = [
+  {
+    key: "strictUrgencyAccuracy",
+    labelKey: "trust.metric.strictUrgencyAccuracy.label",
+    explanationKey: "trust.metric.strictUrgencyAccuracy.explanation",
+    format: (e, t) => fmtPct(e.totals.strictUrgencyAccuracy ?? e.totals.urgencyAccuracy, t)
+  },
   {
     key: "urgencyAccuracy",
     labelKey: "trust.metric.urgencyAccuracy.label",
@@ -72,6 +98,12 @@ const METRICS: readonly MetricDefinition[] = [
     labelKey: "trust.metric.criticalRecall.label",
     explanationKey: "trust.metric.criticalRecall.explanation",
     format: (e, t) => fmtPct(e.totals.criticalRecall, t)
+  },
+  {
+    key: "criticalPrecision",
+    labelKey: "trust.metric.criticalPrecision.label",
+    explanationKey: "trust.metric.criticalPrecision.explanation",
+    format: (e, t) => fmtPct(e.totals.criticalPrecision ?? null, t)
   },
   {
     key: "locationAccuracy",
@@ -117,6 +149,17 @@ const METRICS: readonly MetricDefinition[] = [
       e.totals.assertedFacts === 0
         ? t("trust.naZeroFacts")
         : fmtPct(e.totals.hallucinationRate, t)
+  },
+  {
+    key: "aiCoverage",
+    labelKey: "trust.metric.aiCoverage.label",
+    explanationKey: "trust.metric.aiCoverage.explanation",
+    format: (e, t) =>
+      fmtPct(
+        e.totals.aiCoverage ??
+          (e.count === 0 ? 0 : (e.count - e.fallbackCount) / e.count),
+        t
+      )
   },
   {
     key: "fallbackCount",
@@ -185,6 +228,63 @@ function ConfusionMatrixTable({
   );
 }
 
+function PerLanguageTable({
+  caption,
+  perLanguage,
+  t
+}: {
+  caption: string;
+  perLanguage: Record<LanguageGroupKey, LanguageBreakdownMetric>;
+  t: TranslateFn;
+}) {
+  return (
+    <div className="overflow-x-auto rounded-lg border border-slate-800 bg-slate-950/60 p-3">
+      <table className="w-full text-left text-xs sm:text-sm border-collapse">
+        <caption className="text-left text-sm font-semibold text-slate-100 pb-2">
+          {caption}
+        </caption>
+        <thead>
+          <tr className="border-b border-slate-800 text-slate-300">
+            <th scope="col" className="py-2 pr-3 font-medium">
+              {t("trust.perLang.language")}
+            </th>
+            <th scope="col" className="py-2 px-2 text-right font-medium">
+              {t("trust.perLang.n")}
+            </th>
+            <th scope="col" className="py-2 px-2 text-right font-medium">
+              {t("trust.perLang.urgency")}
+            </th>
+            <th scope="col" className="py-2 pl-2 text-right font-medium">
+              {t("trust.perLang.location")}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {LANGUAGE_ROWS.map(({ key, labelKey }) => {
+            const metrics = perLanguage[key];
+            return (
+              <tr key={key} className="border-b border-slate-800/70 last:border-b-0">
+                <th scope="row" className="py-2 pr-3 font-medium text-slate-200">
+                  {t(labelKey)}
+                </th>
+                <td className="py-2 px-2 text-right tabular-nums text-slate-300">
+                  {metrics?.n ?? 0}
+                </td>
+                <td className="py-2 px-2 text-right tabular-nums text-slate-100">
+                  {metrics && metrics.n > 0 ? fmtPct(metrics.urgencyAccuracy, t) : t("trust.na")}
+                </td>
+                <td className="py-2 pl-2 text-right tabular-nums text-slate-100">
+                  {metrics && metrics.n > 0 ? fmtPct(metrics.locationAccuracy, t) : t("trust.na")}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 function EvaluationColumn({
   title,
   entry,
@@ -203,6 +303,7 @@ function EvaluationColumn({
         date: entry.evaluatedAt
       })
     : "";
+  const aiHandledCount = entry ? entry.count - entry.fallbackCount : 0;
 
   return (
     <section
@@ -215,6 +316,11 @@ function EvaluationColumn({
           <p className="text-xs text-slate-300 mt-1">
             {metaLine}
             {entry.modelsUsed.length > 0 ? ` · ${entry.modelsUsed.join(", ")}` : ""}
+          </p>
+        ) : null}
+        {entry && entry.mode === "ai" ? (
+          <p className="mt-2 rounded-md border border-sky-500/40 bg-sky-950/40 px-2.5 py-1.5 text-xs text-sky-100">
+            {t("trust.aiCoverageNote", { handled: aiHandledCount, total: entry.count })}
           </p>
         ) : null}
       </div>
@@ -245,6 +351,14 @@ function EvaluationColumn({
             matrix={entry.confusionMatrix}
             t={t}
           />
+
+          {entry.perLanguage ? (
+            <PerLanguageTable
+              caption={t("trust.perLang.caption", { title })}
+              perLanguage={entry.perLanguage}
+              t={t}
+            />
+          ) : null}
         </>
       )}
     </section>

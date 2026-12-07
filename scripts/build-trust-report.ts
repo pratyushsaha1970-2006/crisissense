@@ -1,12 +1,20 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { confusionMatrix, type ItemEvalRecord } from "./eval.js";
+import {
+  confusionMatrix,
+  summarizePerLanguage,
+  summarizeRecords,
+  type ItemEvalRecord,
+  type PerLanguageMetrics
+} from "./eval.js";
 
 export interface TrustReportTotals {
   count: number;
+  strictUrgencyAccuracy: number;
   urgencyAccuracy: number;
   criticalRecall: number | null;
+  criticalPrecision: number | null;
   locationAccuracy: number;
   unknownStaysUnknownRate: number | null;
   peopleAccuracy: number;
@@ -17,6 +25,7 @@ export interface TrustReportTotals {
   removedFacts: number;
   assertedFacts: number;
   fallbackCount: number;
+  aiCoverage: number;
 }
 
 export interface TrustReportEntry {
@@ -26,6 +35,7 @@ export interface TrustReportEntry {
   modelsUsed: string[];
   count: number;
   totals: TrustReportTotals;
+  perLanguage: PerLanguageMetrics;
   confusionMatrix: number[][];
   fallbackCount: number;
 }
@@ -42,21 +52,42 @@ export interface EvalResultInput {
   meta?: {
     modelsUsed?: string[];
   };
-  totals: TrustReportTotals;
+  totals: Omit<
+    TrustReportTotals,
+    "strictUrgencyAccuracy" | "criticalPrecision" | "aiCoverage"
+  > & {
+    strictUrgencyAccuracy?: number;
+    criticalPrecision?: number | null;
+    aiCoverage?: number;
+  };
+  perLanguage?: PerLanguageMetrics;
   confusionMatrix?: number[][];
   items?: ItemEvalRecord[];
 }
 
-export function extractTrustReportEntry(raw: EvalResultInput | null): TrustReportEntry | null {
+function criticalPrecisionFromMatrix(matrix: readonly number[][]): number | null {
+  let predictedCritical = 0;
+  for (const row of matrix) {
+    predictedCritical += row[0] ?? 0;
+  }
+  if (predictedCritical === 0) {
+    return null;
+  }
+  const trueCritical = matrix[0]?.[0] ?? 0;
+  return trueCritical / predictedCritical;
+}
+
+function extractTrustReportEntry(raw: EvalResultInput | null): TrustReportEntry | null {
   if (!raw) {
     return null;
   }
 
+  const items = Array.isArray(raw.items) ? raw.items : [];
   const matrix =
     Array.isArray(raw.confusionMatrix) && raw.confusionMatrix.length === 4
       ? raw.confusionMatrix.map((row) => [...row])
-      : Array.isArray(raw.items)
-        ? confusionMatrix(raw.items)
+      : items.length > 0
+        ? confusionMatrix(items)
         : [
             [0, 0, 0, 0],
             [0, 0, 0, 0],
@@ -64,15 +95,36 @@ export function extractTrustReportEntry(raw: EvalResultInput | null): TrustRepor
             [0, 0, 0, 0]
           ];
 
+  const derived = items.length > 0 ? summarizeRecords(items) : null;
+  const fallbackCount = raw.totals.fallbackCount;
+  const count = raw.totals.count;
+  const aiCoverage =
+    raw.totals.aiCoverage ??
+    (count === 0 ? 0 : (count - fallbackCount) / count);
+
   return {
     version: raw.version,
     evaluatedAt: raw.evaluatedAt,
     mode: raw.mode,
     modelsUsed: [...(raw.meta?.modelsUsed ?? [])],
-    count: raw.totals.count,
-    totals: { ...raw.totals },
+    count,
+    totals: {
+      ...raw.totals,
+      strictUrgencyAccuracy:
+        raw.totals.strictUrgencyAccuracy ??
+        derived?.strictUrgencyAccuracy ??
+        raw.totals.urgencyAccuracy,
+      criticalPrecision:
+        raw.totals.criticalPrecision !== undefined
+          ? raw.totals.criticalPrecision
+          : derived
+            ? derived.criticalPrecision
+            : criticalPrecisionFromMatrix(matrix),
+      aiCoverage
+    },
+    perLanguage: raw.perLanguage ?? summarizePerLanguage(items),
     confusionMatrix: matrix,
-    fallbackCount: raw.totals.fallbackCount
+    fallbackCount
   };
 }
 
@@ -94,7 +146,7 @@ function readJsonIfExists(filePath: string): EvalResultInput | null {
   return JSON.parse(text) as EvalResultInput;
 }
 
-export function writeTrustReportFile(rootDir: string = process.cwd()): TrustReport {
+function writeTrustReportFile(rootDir: string = process.cwd()): TrustReport {
   const resultsDir = path.join(rootDir, "eval", "results");
   const offlineRaw = readJsonIfExists(path.join(resultsDir, "latest-offline.json"));
   const aiRaw = readJsonIfExists(path.join(resultsDir, "latest-ai.json"));

@@ -10,7 +10,7 @@ export const version = 2;
 
 const DEDUPER_TIMEOUT_MS = 20_000;
 
-export const DeduperVerdictSchema = z
+const DeduperVerdictSchema = z
   .object({
     pairId: z.string().min(1).max(30),
     same: z.boolean(),
@@ -18,7 +18,7 @@ export const DeduperVerdictSchema = z
   })
   .strict();
 
-export const DeduperResponseSchema = z
+const DeduperResponseSchema = z
   .object({
     verdicts: z.array(DeduperVerdictSchema).max(100)
   })
@@ -133,7 +133,7 @@ function extractSituationTokens(item: DeduperItemInput): Set<string> {
   return tokens;
 }
 
-export function getPrimaryType(item: DeduperItemInput): string | null {
+function getPrimaryType(item: DeduperItemInput): string | null {
   const tokens = extractSituationTokens(item);
   for (const bucket of HAZARD_BUCKETS) {
     if (tokens.has(bucket.token)) {
@@ -202,7 +202,7 @@ function getMergeVetoReason(
   return null;
 }
 
-export function jaccardSimilarity(a: ReadonlySet<string>, b: ReadonlySet<string>): number {
+function jaccardSimilarity(a: ReadonlySet<string>, b: ReadonlySet<string>): number {
   if (a.size === 0 && b.size === 0) {
     return 0;
   }
@@ -297,7 +297,7 @@ function isStatusResolutionUpdate(item: DeduperItemInput): boolean {
   return /\b(?:under\s+control|roads?\s+clear|cleared|all\s+safe)\b/i.test(item.maskedText);
 }
 
-export function buildDeduperUserContent(pairs: readonly DeduperCandidatePair[]): string {
+function buildDeduperUserContent(pairs: readonly DeduperCandidatePair[]): string {
   const payload = pairs.map((p) => ({
     pairId: p.pairId,
     a: {
@@ -336,7 +336,7 @@ class UnionFind {
       const next = this.parent.get(curr)!;
       curr = next;
     }
-    let root = curr;
+    const root = curr;
     curr = id;
     while (curr !== root) {
       const next = this.parent.get(curr)!;

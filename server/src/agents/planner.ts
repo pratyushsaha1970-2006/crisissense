@@ -16,21 +16,21 @@ export const version = 1;
 const PLANNER_TIMEOUT_MS = 20_000;
 const MAX_SUGGESTIONS_PER_INCIDENT = 3;
 
-export const PlannerSuggestionSchema = z
+const PlannerSuggestionSchema = z
   .object({
     unitId: z.string().min(1).max(60),
     rationale: z.string().trim().min(1).max(240)
   })
   .strict();
 
-export const PlannerPlanSchema = z
+const PlannerPlanSchema = z
   .object({
     id: z.string().min(1).max(20),
     suggestions: z.array(PlannerSuggestionSchema).max(6)
   })
   .strict();
 
-export const PlannerResponseSchema = z
+const PlannerResponseSchema = z
   .object({
     plans: z.array(PlannerPlanSchema).max(50)
   })
@@ -62,7 +62,7 @@ function escapeTagContent(text: string): string {
   return text.replace(/</g, "＜").replace(/>/g, "＞");
 }
 
-export function buildPlannerUserContent(items: readonly PlannerItemInput[]): string {
+function buildPlannerUserContent(items: readonly PlannerItemInput[]): string {
   const catalog = getUnitsCatalog();
   const incidents = items.map((item) => ({
     id: item.id,
@@ -104,7 +104,7 @@ function appendLocationNotice(rationale: string, location: string | null): strin
   return `${rationale}; location must be confirmed first`.slice(0, 240);
 }
 
-export function deterministicPlan(item: PlannerItemInput): ResourceSuggestion[] {
+function deterministicPlan(item: PlannerItemInput): ResourceSuggestion[] {
   const { report, maskedText } = item;
   const isPrank = report.flags.includes("possible_prank");
   const isNotEmergencyLow =

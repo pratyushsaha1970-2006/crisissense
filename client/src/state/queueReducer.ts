@@ -80,7 +80,7 @@ export const initialQueueState: QueueState = {
   announcement: ""
 };
 
-export function formatStatusBadgeText(meta: TriageMeta): string {
+function formatStatusBadgeText(meta: TriageMeta): string {
   if (!meta.aiConfigured) {
     return "AI not configured, rule-based estimates only";
   }

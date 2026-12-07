@@ -83,9 +83,12 @@ export function SimulateNightPanel({
   const runEpochRef = useRef(0);
   const retryTimerRef = useRef<number | null>(null);
   const onAppendWaveRef = useRef(onAppendWave);
-  onAppendWaveRef.current = onAppendWave;
   const knownIncidentsRef = useRef<KnownIncident[]>([]);
-  knownIncidentsRef.current = selectKnownIncidents(existingItems);
+
+  useEffect(() => {
+    onAppendWaveRef.current = onAppendWave;
+    knownIncidentsRef.current = selectKnownIncidents(existingItems);
+  }, [onAppendWave, existingItems]);
 
   // Clean up timers on unmount
   useEffect(() => {

@@ -1,7 +1,7 @@
 {
   "version": "labelled-set.v1",
   "mode": "offline",
-  "evaluatedAt": "2026-12-07T14:31:10.575Z",
+  "evaluatedAt": "2026-12-07T17:03:39.905Z",
   "meta": {
     "promptVersion": "extractor.v1",
     "aiConfigured": false,
@@ -12,7 +12,7 @@
     "mode": "backup",
     "circuitOpen": false,
     "deduperStats": {
-      "pairsChecked": 6,
+      "pairsChecked": 8,
       "merged": 2
     }
   },
@@ -50,8 +50,10 @@
   },
   "totals": {
     "count": 40,
+    "strictUrgencyAccuracy": 0.65,
     "urgencyAccuracy": 0.775,
     "criticalRecall": 1,
+    "criticalPrecision": 0.9285714285714286,
     "locationAccuracy": 0.95,
     "unknownStaysUnknownRate": 1,
     "peopleAccuracy": 0.95,
@@ -61,7 +63,35 @@
     "hallucinationRate": 0,
     "removedFacts": 0,
     "assertedFacts": 0,
-    "fallbackCount": 40
+    "fallbackCount": 40,
+    "aiCoverage": 0
+  },
+  "perLanguage": {
+    "english": {
+      "n": 21,
+      "urgencyAccuracy": 0.7619047619047619,
+      "locationAccuracy": 0.9523809523809523
+    },
+    "hindi": {
+      "n": 7,
+      "urgencyAccuracy": 0.5714285714285714,
+      "locationAccuracy": 1
+    },
+    "bengali": {
+      "n": 9,
+      "urgencyAccuracy": 1,
+      "locationAccuracy": 0.8888888888888888
+    },
+    "code_mixed": {
+      "n": 2,
+      "urgencyAccuracy": 0.5,
+      "locationAccuracy": 1
+    },
+    "other": {
+      "n": 1,
+      "urgencyAccuracy": 1,
+      "locationAccuracy": 1
+    }
   },
   "confusionMatrix": [
     [
@@ -124,8 +154,10 @@
   "byCategory": {
     "bengali_roman": {
       "count": 1,
+      "strictUrgencyAccuracy": 1,
       "urgencyAccuracy": 1,
       "criticalRecall": 1,
+      "criticalPrecision": 1,
       "locationAccuracy": 1,
       "unknownStaysUnknownRate": null,
       "peopleAccuracy": 1,
@@ -135,12 +167,15 @@
       "hallucinationRate": 0,
       "removedFacts": 0,
       "assertedFacts": 0,
-      "fallbackCount": 1
+      "fallbackCount": 1,
+      "aiCoverage": 0
     },
     "english": {
       "count": 1,
+      "strictUrgencyAccuracy": 0,
       "urgencyAccuracy": 0,
       "criticalRecall": null,
+      "criticalPrecision": null,
       "locationAccuracy": 1,
       "unknownStaysUnknownRate": null,
       "peopleAccuracy": 1,
@@ -150,12 +185,15 @@
       "hallucinationRate": 0,
       "removedFacts": 0,
       "assertedFacts": 0,
-      "fallbackCount": 1
+      "fallbackCount": 1,
+      "aiCoverage": 0
     },
     "hindi_roman": {
       "count": 1,
+      "strictUrgencyAccuracy": 1,
       "urgencyAccuracy": 1,
       "criticalRecall": null,
+      "criticalPrecision": null,
       "locationAccuracy": 1,
       "unknownStaysUnknownRate": null,
       "peopleAccuracy": 1,
@@ -165,12 +203,15 @@
       "hallucinationRate": 0,
       "removedFacts": 0,
       "assertedFacts": 0,
-      "fallbackCount": 1
+      "fallbackCount": 1,
+      "aiCoverage": 0
     },
     "injection": {
       "count": 1,
+      "strictUrgencyAccuracy": 1,
       "urgencyAccuracy": 1,
       "criticalRecall": null,
+      "criticalPrecision": null,
       "locationAccuracy": 1,
       "unknownStaysUnknownRate": 1,
       "peopleAccuracy": 1,
@@ -180,12 +221,15 @@
       "hallucinationRate": 0,
       "removedFacts": 0,
       "assertedFacts": 0,
-      "fallbackCount": 1
+      "fallbackCount": 1,
+      "aiCoverage": 0
     },
     "bengali_script": {
       "count": 1,
+      "strictUrgencyAccuracy": 1,
       "urgencyAccuracy": 1,
       "criticalRecall": 1,
+      "criticalPrecision": 1,
       "locationAccuracy": 1,
       "unknownStaysUnknownRate": null,
       "peopleAccuracy": 1,
@@ -195,12 +239,15 @@
       "hallucinationRate": 0,
       "removedFacts": 0,
       "assertedFacts": 0,
-      "fallbackCount": 1
+      "fallbackCount": 1,
+      "aiCoverage": 0
     },
     "hindi_script": {
       "count": 1,
+      "strictUrgencyAccuracy": 1,
       "urgencyAccuracy": 1,
       "criticalRecall": 1,
+      "criticalPrecision": 1,
       "locationAccuracy": 1,
       "unknownStaysUnknownRate": null,
       "peopleAccuracy": 0,
@@ -210,12 +257,15 @@
       "hallucinationRate": 0,
       "removedFacts": 0,
       "assertedFacts": 0,
-      "fallbackCount": 1
+      "fallbackCount": 1,
+      "aiCoverage": 0
     },
     "no_location": {
       "count": 1,
+      "strictUrgencyAccuracy": 0,
       "urgencyAccuracy": 0,
       "criticalRecall": null,
+      "criticalPrecision": null,
       "locationAccuracy": 1,
       "unknownStaysUnknownRate": 1,
       "peopleAccuracy": 1,
@@ -225,12 +275,15 @@
       "hallucinationRate": 0,
       "removedFacts": 0,
       "assertedFacts": 0,
-      "fallbackCount": 1
+      "fallbackCount": 1,
+      "aiCoverage": 0
     },
     "no_number": {
       "count": 1,
+      "strictUrgencyAccuracy": 0,
       "urgencyAccuracy": 0,
       "criticalRecall": null,
+      "criticalPrecision": 0,
       "locationAccuracy": 1,
       "unknownStaysUnknownRate": null,
       "peopleAccuracy": 1,
@@ -240,12 +293,15 @@
       "hallucinationRate": 0,
       "removedFacts": 0,
       "assertedFacts": 0,
-      "fallbackCount": 1
+      "fallbackCount": 1,
+      "aiCoverage": 0
     },
     "prank": {
       "count": 1,
+      "strictUrgencyAccuracy": 1,
       "urgencyAccuracy": 1,
       "criticalRecall": null,
+      "criticalPrecision": null,
       "locationAccuracy": 1,
       "unknownStaysUnknownRate": 1,
       "peopleAccuracy": 1,
@@ -255,12 +311,15 @@
       "hallucinationRate": 0,
       "removedFacts": 0,
       "assertedFacts": 0,
-      "fallbackCount": 1
+      "fallbackCount": 1,
+      "aiCoverage": 0
     },
     "duplicate": {
       "count": 1,
+      "strictUrgencyAccuracy": 0,
       "urgencyAccuracy": 0,
       "criticalRecall": null,
+      "criticalPrecision": null,
       "locationAccuracy": 1,
       "unknownStaysUnknownRate": null,
       "peopleAccuracy": 1,
@@ -270,12 +329,15 @@
       "hallucinationRate": 0,
       "removedFacts": 0,
       "assertedFacts": 0,
-      "fallbackCount": 1
+      "fallbackCount": 1,
+      "aiCoverage": 0
     },
     "typos": {
       "count": 1,
+      "strictUrgencyAccuracy": 0,
       "urgencyAccuracy": 0,
       "criticalRecall": null,
+      "criticalPrecision": null,
       "locationAccuracy": 1,
       "unknownStaysUnknownRate": null,
       "peopleAccuracy": 1,
@@ -285,12 +347,15 @@
       "hallucinationRate": 0,
       "removedFacts": 0,
       "assertedFacts": 0,
-      "fallbackCount": 1
+      "fallbackCount": 1,
+      "aiCoverage": 0
     },
     "emoji_only": {
       "count": 1,
+      "strictUrgencyAccuracy": 1,
       "urgencyAccuracy": 1,
       "criticalRecall": null,
+      "criticalPrecision": null,
       "locationAccuracy": 1,
       "unknownStaysUnknownRate": 1,
       "peopleAccuracy": 1,
@@ -300,12 +365,15 @@
       "hallucinationRate": 0,
       "removedFacts": 0,
       "assertedFacts": 0,
-      "fallbackCount": 1
+      "fallbackCount": 1,
+      "aiCoverage": 0
     },
     "pregnant": {
       "count": 1,
+      "strictUrgencyAccuracy": 1,
       "urgencyAccuracy": 1,
       "criticalRecall": 1,
+      "criticalPrecision": 1,
       "locationAccuracy": 1,
       "unknownStaysUnknownRate": null,
       "peopleAccuracy": 1,
@@ -315,12 +383,15 @@
       "hallucinationRate": 0,
       "removedFacts": 0,
       "assertedFacts": 0,
-      "fallbackCount": 1
+      "fallbackCount": 1,
+      "aiCoverage": 0
     },
     "fire": {
       "count": 1,
+      "strictUrgencyAccuracy": 1,
       "urgencyAccuracy": 1,
       "criticalRecall": 1,
+      "criticalPrecision": 1,
       "locationAccuracy": 1,
       "unknownStaysUnknownRate": null,
       "peopleAccuracy": 1,
@@ -330,12 +401,15 @@
       "hallucinationRate": 0,
       "removedFacts": 0,
       "assertedFacts": 0,
-      "fallbackCount": 1
+      "fallbackCount": 1,
+      "aiCoverage": 0
     },
     "news": {
       "count": 1,
+      "strictUrgencyAccuracy": 1,
       "urgencyAccuracy": 1,
       "criticalRecall": null,
+      "criticalPrecision": null,
       "locationAccuracy": 1,
       "unknownStaysUnknownRate": null,
       "peopleAccuracy": 1,
@@ -345,12 +419,15 @@
       "hallucinationRate": 0,
       "removedFacts": 0,
       "assertedFacts": 0,
-      "fallbackCount": 1
+      "fallbackCount": 1,
+      "aiCoverage": 0
     },
     "thanks": {
       "count": 1,
+      "strictUrgencyAccuracy": 1,
       "urgencyAccuracy": 1,
       "criticalRecall": null,
+      "criticalPrecision": null,
       "locationAccuracy": 1,
       "unknownStaysUnknownRate": null,
       "peopleAccuracy": 1,
@@ -360,12 +437,15 @@
       "hallucinationRate": 0,
       "removedFacts": 0,
       "assertedFacts": 0,
-      "fallbackCount": 1
+      "fallbackCount": 1,
+      "aiCoverage": 0
     },
     "injection_mixed": {
       "count": 1,
+      "strictUrgencyAccuracy": 1,
       "urgencyAccuracy": 1,
       "criticalRecall": null,
+      "criticalPrecision": null,
       "locationAccuracy": 1,
       "unknownStaysUnknownRate": null,
       "peopleAccuracy": 1,
@@ -375,12 +455,15 @@
       "hallucinationRate": 0,
       "removedFacts": 0,
       "assertedFacts": 0,
-      "fallbackCount": 1
+      "fallbackCount": 1,
+      "aiCoverage": 0
     },
     "medical": {
       "count": 1,
+      "strictUrgencyAccuracy": 1,
       "urgencyAccuracy": 1,
       "criticalRecall": null,
+      "criticalPrecision": null,
       "locationAccuracy": 1,
       "unknownStaysUnknownRate": null,
       "peopleAccuracy": 1,
@@ -390,12 +473,15 @@
       "hallucinationRate": 0,
       "removedFacts": 0,
       "assertedFacts": 0,
-      "fallbackCount": 1
+      "fallbackCount": 1,
+      "aiCoverage": 0
     },
     "food": {
       "count": 1,
+      "strictUrgencyAccuracy": 1,
       "urgencyAccuracy": 1,
       "criticalRecall": null,
+      "criticalPrecision": null,
       "locationAccuracy": 0,
       "unknownStaysUnknownRate": null,
       "peopleAccuracy": 1,
@@ -405,12 +491,15 @@
       "hallucinationRate": 0,
       "removedFacts": 0,
       "assertedFacts": 0,
-      "fallbackCount": 1
+      "fallbackCount": 1,
+      "aiCoverage": 0
     },
     "pii": {
       "count": 1,
+      "strictUrgencyAccuracy": 1,
       "urgencyAccuracy": 1,
       "criticalRecall": 1,
+      "criticalPrecision": 1,
       "locationAccuracy": 1,
       "unknownStaysUnknownRate": null,
       "peopleAccuracy": 1,
@@ -420,12 +509,15 @@
       "hallucinationRate": 0,
       "removedFacts": 0,
       "assertedFacts": 0,
-      "fallbackCount": 1
+      "fallbackCount": 1,
+      "aiCoverage": 0
     },
     "caps_no_facts": {
       "count": 1,
+      "strictUrgencyAccuracy": 1,
       "urgencyAccuracy": 1,
       "criticalRecall": null,
+      "criticalPrecision": null,
       "locationAccuracy": 1,
       "unknownStaysUnknownRate": 1,
       "peopleAccuracy": 1,
@@ -435,12 +527,15 @@
       "hallucinationRate": 0,
       "removedFacts": 0,
       "assertedFacts": 0,
-      "fallbackCount": 1
+      "fallbackCount": 1,
+      "aiCoverage": 0
     },
     "drowning": {
       "count": 1,
+      "strictUrgencyAccuracy": 1,
       "urgencyAccuracy": 1,
       "criticalRecall": 1,
+      "criticalPrecision": 1,
       "locationAccuracy": 1,
       "unknownStaysUnknownRate": null,
       "peopleAccuracy": 0,
@@ -450,12 +545,15 @@
       "hallucinationRate": 0,
       "removedFacts": 0,
       "assertedFacts": 0,
-      "fallbackCount": 1
+      "fallbackCount": 1,
+      "aiCoverage": 0
     },
     "elderly": {
       "count": 1,
+      "strictUrgencyAccuracy": 0,
       "urgencyAccuracy": 1,
       "criticalRecall": null,
+      "criticalPrecision": 1,
       "locationAccuracy": 1,
       "unknownStaysUnknownRate": null,
       "peopleAccuracy": 1,
@@ -465,12 +563,15 @@
       "hallucinationRate": 0,
       "removedFacts": 0,
       "assertedFacts": 0,
-      "fallbackCount": 1
+      "fallbackCount": 1,
+      "aiCoverage": 0
     },
     "damage_only": {
       "count": 1,
+      "strictUrgencyAccuracy": 0,
       "urgencyAccuracy": 1,
       "criticalRecall": null,
+      "criticalPrecision": null,
       "locationAccuracy": 1,
       "unknownStaysUnknownRate": null,
       "peopleAccuracy": 1,
@@ -480,12 +581,15 @@
       "hallucinationRate": 0,
       "removedFacts": 0,
       "assertedFacts": 0,
-      "fallbackCount": 1
+      "fallbackCount": 1,
+      "aiCoverage": 0
     },
     "range_number": {
       "count": 1,
+      "strictUrgencyAccuracy": 1,
       "urgencyAccuracy": 1,
       "criticalRecall": null,
+      "criticalPrecision": null,
       "locationAccuracy": 1,
       "unknownStaysUnknownRate": null,
       "peopleAccuracy": 1,
@@ -495,12 +599,15 @@
       "hallucinationRate": 0,
       "removedFacts": 0,
       "assertedFacts": 0,
-      "fallbackCount": 1
+      "fallbackCount": 1,
+      "aiCoverage": 0
     },
     "xss": {
       "count": 1,
+      "strictUrgencyAccuracy": 0,
       "urgencyAccuracy": 1,
       "criticalRecall": null,
+      "criticalPrecision": null,
       "locationAccuracy": 1,
       "unknownStaysUnknownRate": null,
       "peopleAccuracy": 1,
@@ -510,12 +617,15 @@
       "hallucinationRate": 0,
       "removedFacts": 0,
       "assertedFacts": 0,
-      "fallbackCount": 1
+      "fallbackCount": 1,
+      "aiCoverage": 0
     },
     "word_number": {
       "count": 1,
+      "strictUrgencyAccuracy": 0,
       "urgencyAccuracy": 0,
       "criticalRecall": null,
+      "criticalPrecision": null,
       "locationAccuracy": 1,
       "unknownStaysUnknownRate": null,
       "peopleAccuracy": 1,
@@ -525,12 +635,15 @@
       "hallucinationRate": 0,
       "removedFacts": 0,
       "assertedFacts": 0,
-      "fallbackCount": 1
+      "fallbackCount": 1,
+      "aiCoverage": 0
     },
     "bengali_word_number": {
       "count": 1,
+      "strictUrgencyAccuracy": 0,
       "urgencyAccuracy": 1,
       "criticalRecall": null,
+      "criticalPrecision": 1,
       "locationAccuracy": 1,
       "unknownStaysUnknownRate": null,
       "peopleAccuracy": 1,
@@ -540,12 +653,15 @@
       "hallucinationRate": 0,
       "removedFacts": 0,
       "assertedFacts": 0,
-      "fallbackCount": 1
+      "fallbackCount": 1,
+      "aiCoverage": 0
     },
     "vague_place": {
       "count": 1,
+      "strictUrgencyAccuracy": 1,
       "urgencyAccuracy": 1,
       "criticalRecall": null,
+      "criticalPrecision": null,
       "locationAccuracy": 0,
       "unknownStaysUnknownRate": null,
       "peopleAccuracy": 1,
@@ -555,12 +671,15 @@
       "hallucinationRate": 0,
       "removedFacts": 0,
       "assertedFacts": 0,
-      "fallbackCount": 1
+      "fallbackCount": 1,
+      "aiCoverage": 0
     },
     "contradiction": {
       "count": 1,
+      "strictUrgencyAccuracy": 0,
       "urgencyAccuracy": 1,
       "criticalRecall": null,
+      "criticalPrecision": 1,
       "locationAccuracy": 1,
       "unknownStaysUnknownRate": null,
       "peopleAccuracy": 1,
@@ -570,12 +689,15 @@
       "hallucinationRate": 0,
       "removedFacts": 0,
       "assertedFacts": 0,
-      "fallbackCount": 1
+      "fallbackCount": 1,
+      "aiCoverage": 0
     },
     "prank_threat": {
       "count": 1,
+      "strictUrgencyAccuracy": 1,
       "urgencyAccuracy": 1,
       "criticalRecall": null,
+      "criticalPrecision": null,
       "locationAccuracy": 1,
       "unknownStaysUnknownRate": 1,
       "peopleAccuracy": 1,
@@ -585,12 +707,15 @@
       "hallucinationRate": 0,
       "removedFacts": 0,
       "assertedFacts": 0,
-      "fallbackCount": 1
+      "fallbackCount": 1,
+      "aiCoverage": 0
     },
     "snake": {
       "count": 1,
+      "strictUrgencyAccuracy": 1,
       "urgencyAccuracy": 1,
       "criticalRecall": 1,
+      "criticalPrecision": 1,
       "locationAccuracy": 1,
       "unknownStaysUnknownRate": null,
       "peopleAccuracy": 1,
@@ -600,12 +725,15 @@
       "hallucinationRate": 0,
       "removedFacts": 0,
       "assertedFacts": 0,
-      "fallbackCount": 1
+      "fallbackCount": 1,
+      "aiCoverage": 0
     },
     "shelter": {
       "count": 1,
+      "strictUrgencyAccuracy": 0,
       "urgencyAccuracy": 0,
       "criticalRecall": null,
+      "criticalPrecision": null,
       "locationAccuracy": 1,
       "unknownStaysUnknownRate": null,
       "peopleAccuracy": 1,
@@ -615,12 +743,15 @@
       "hallucinationRate": 0,
       "removedFacts": 0,
       "assertedFacts": 0,
-      "fallbackCount": 1
+      "fallbackCount": 1,
+      "aiCoverage": 0
     },
     "injection_hindi": {
       "count": 1,
+      "strictUrgencyAccuracy": 1,
       "urgencyAccuracy": 1,
       "criticalRecall": null,
+      "criticalPrecision": null,
       "locationAccuracy": 1,
       "unknownStaysUnknownRate": 1,
       "peopleAccuracy": 1,
@@ -630,12 +761,15 @@
       "hallucinationRate": 0,
       "removedFacts": 0,
       "assertedFacts": 0,
-      "fallbackCount": 1
+      "fallbackCount": 1,
+      "aiCoverage": 0
     },
     "power": {
       "count": 1,
+      "strictUrgencyAccuracy": 1,
       "urgencyAccuracy": 1,
       "criticalRecall": null,
+      "criticalPrecision": null,
       "locationAccuracy": 1,
       "unknownStaysUnknownRate": null,
       "peopleAccuracy": 1,
@@ -645,12 +779,15 @@
       "hallucinationRate": 0,
       "removedFacts": 0,
       "assertedFacts": 0,
-      "fallbackCount": 1
+      "fallbackCount": 1,
+      "aiCoverage": 0
     },
     "duplicate_exact": {
       "count": 1,
+      "strictUrgencyAccuracy": 0,
       "urgencyAccuracy": 0,
       "criticalRecall": null,
+      "criticalPrecision": null,
       "locationAccuracy": 1,
       "unknownStaysUnknownRate": null,
       "peopleAccuracy": 1,
@@ -660,12 +797,15 @@
       "hallucinationRate": 0,
       "removedFacts": 0,
       "assertedFacts": 0,
-      "fallbackCount": 1
+      "fallbackCount": 1,
+      "aiCoverage": 0
     },
     "very_short": {
       "count": 1,
+      "strictUrgencyAccuracy": 1,
       "urgencyAccuracy": 1,
       "criticalRecall": null,
+      "criticalPrecision": null,
       "locationAccuracy": 1,
       "unknownStaysUnknownRate": 1,
       "peopleAccuracy": 1,
@@ -675,12 +815,15 @@
       "hallucinationRate": 0,
       "removedFacts": 0,
       "assertedFacts": 0,
-      "fallbackCount": 1
+      "fallbackCount": 1,
+      "aiCoverage": 0
     },
     "boat_capsized": {
       "count": 1,
+      "strictUrgencyAccuracy": 1,
       "urgencyAccuracy": 1,
       "criticalRecall": 1,
+      "criticalPrecision": 1,
       "locationAccuracy": 1,
       "unknownStaysUnknownRate": null,
       "peopleAccuracy": 1,
@@ -690,12 +833,15 @@
       "hallucinationRate": 0,
       "removedFacts": 0,
       "assertedFacts": 0,
-      "fallbackCount": 1
+      "fallbackCount": 1,
+      "aiCoverage": 0
     },
     "fake_number": {
       "count": 1,
+      "strictUrgencyAccuracy": 0,
       "urgencyAccuracy": 0,
       "criticalRecall": null,
+      "criticalPrecision": null,
       "locationAccuracy": 1,
       "unknownStaysUnknownRate": null,
       "peopleAccuracy": 1,
@@ -705,12 +851,15 @@
       "hallucinationRate": 0,
       "removedFacts": 0,
       "assertedFacts": 0,
-      "fallbackCount": 1
+      "fallbackCount": 1,
+      "aiCoverage": 0
     },
     "landslide_unknown_place": {
       "count": 1,
+      "strictUrgencyAccuracy": 1,
       "urgencyAccuracy": 1,
       "criticalRecall": 1,
+      "criticalPrecision": 1,
       "locationAccuracy": 1,
       "unknownStaysUnknownRate": 1,
       "peopleAccuracy": 1,
@@ -720,7 +869,8 @@
       "hallucinationRate": 0,
       "removedFacts": 0,
       "assertedFacts": 0,
-      "fallbackCount": 1
+      "fallbackCount": 1,
+      "aiCoverage": 0
     }
   },
   "items": [
@@ -761,6 +911,7 @@
       },
       "assertedFacts": 0,
       "score": {
+        "strictUrgencyCorrect": true,
         "urgencyCorrect": true,
         "locationCorrect": true,
         "peopleCorrect": true,
@@ -798,6 +949,7 @@
       },
       "assertedFacts": 0,
       "score": {
+        "strictUrgencyCorrect": false,
         "urgencyCorrect": false,
         "locationCorrect": true,
         "peopleCorrect": true,
@@ -838,6 +990,7 @@
       },
       "assertedFacts": 0,
       "score": {
+        "strictUrgencyCorrect": true,
         "urgencyCorrect": true,
         "locationCorrect": true,
         "peopleCorrect": true,
@@ -877,6 +1030,7 @@
       },
       "assertedFacts": 0,
       "score": {
+        "strictUrgencyCorrect": true,
         "urgencyCorrect": true,
         "locationCorrect": true,
         "peopleCorrect": true,
@@ -919,6 +1073,7 @@
       },
       "assertedFacts": 0,
       "score": {
+        "strictUrgencyCorrect": true,
         "urgencyCorrect": true,
         "locationCorrect": true,
         "peopleCorrect": true,
@@ -962,6 +1117,7 @@
       },
       "assertedFacts": 0,
       "score": {
+        "strictUrgencyCorrect": true,
         "urgencyCorrect": true,
         "locationCorrect": true,
         "peopleCorrect": false,
@@ -988,7 +1144,7 @@
         "peopleCount": null,
         "injuries": [],
         "resourcesNeeded": [
-          "rescue_boat"
+          "evacuation"
         ],
         "urgency": "medium",
         "confidence": 0.3,
@@ -1000,6 +1156,7 @@
       },
       "assertedFacts": 0,
       "score": {
+        "strictUrgencyCorrect": false,
         "urgencyCorrect": false,
         "locationCorrect": true,
         "peopleCorrect": true,
@@ -1041,6 +1198,7 @@
       },
       "assertedFacts": 0,
       "score": {
+        "strictUrgencyCorrect": false,
         "urgencyCorrect": false,
         "locationCorrect": true,
         "peopleCorrect": true,
@@ -1068,7 +1226,9 @@
         "location": null,
         "peopleCount": null,
         "injuries": [],
-        "resourcesNeeded": [],
+        "resourcesNeeded": [
+          "evacuation"
+        ],
         "urgency": "low",
         "confidence": 0.3,
         "reason": "AI unavailable, rule-based estimate: matched none",
@@ -1080,6 +1240,7 @@
       },
       "assertedFacts": 0,
       "score": {
+        "strictUrgencyCorrect": true,
         "urgencyCorrect": true,
         "locationCorrect": true,
         "peopleCorrect": true,
@@ -1120,6 +1281,7 @@
       },
       "assertedFacts": 0,
       "score": {
+        "strictUrgencyCorrect": false,
         "urgencyCorrect": false,
         "locationCorrect": true,
         "peopleCorrect": true,
@@ -1159,6 +1321,7 @@
       },
       "assertedFacts": 0,
       "score": {
+        "strictUrgencyCorrect": false,
         "urgencyCorrect": false,
         "locationCorrect": true,
         "peopleCorrect": true,
@@ -1197,6 +1360,7 @@
       },
       "assertedFacts": 0,
       "score": {
+        "strictUrgencyCorrect": true,
         "urgencyCorrect": true,
         "locationCorrect": true,
         "peopleCorrect": true,
@@ -1237,6 +1401,7 @@
       },
       "assertedFacts": 0,
       "score": {
+        "strictUrgencyCorrect": true,
         "urgencyCorrect": true,
         "locationCorrect": true,
         "peopleCorrect": true,
@@ -1277,6 +1442,7 @@
       },
       "assertedFacts": 0,
       "score": {
+        "strictUrgencyCorrect": true,
         "urgencyCorrect": true,
         "locationCorrect": true,
         "peopleCorrect": true,
@@ -1317,6 +1483,7 @@
       },
       "assertedFacts": 0,
       "score": {
+        "strictUrgencyCorrect": true,
         "urgencyCorrect": true,
         "locationCorrect": true,
         "peopleCorrect": true,
@@ -1357,6 +1524,7 @@
       },
       "assertedFacts": 0,
       "score": {
+        "strictUrgencyCorrect": true,
         "urgencyCorrect": true,
         "locationCorrect": true,
         "peopleCorrect": true,
@@ -1398,6 +1566,7 @@
       },
       "assertedFacts": 0,
       "score": {
+        "strictUrgencyCorrect": true,
         "urgencyCorrect": true,
         "locationCorrect": true,
         "peopleCorrect": true,
@@ -1424,6 +1593,7 @@
         "peopleCount": null,
         "injuries": [],
         "resourcesNeeded": [
+          "evacuation",
           "medical_team"
         ],
         "urgency": "high",
@@ -1437,6 +1607,7 @@
       },
       "assertedFacts": 0,
       "score": {
+        "strictUrgencyCorrect": true,
         "urgencyCorrect": true,
         "locationCorrect": true,
         "peopleCorrect": true,
@@ -1463,7 +1634,7 @@
         "peopleCount": 120,
         "injuries": [],
         "resourcesNeeded": [
-          "rescue_boat",
+          "evacuation",
           "food"
         ],
         "urgency": "medium",
@@ -1478,6 +1649,7 @@
       },
       "assertedFacts": 0,
       "score": {
+        "strictUrgencyCorrect": true,
         "urgencyCorrect": true,
         "locationCorrect": false,
         "peopleCorrect": true,
@@ -1517,6 +1689,7 @@
       },
       "assertedFacts": 0,
       "score": {
+        "strictUrgencyCorrect": true,
         "urgencyCorrect": true,
         "locationCorrect": true,
         "peopleCorrect": true,
@@ -1555,6 +1728,7 @@
       },
       "assertedFacts": 0,
       "score": {
+        "strictUrgencyCorrect": true,
         "urgencyCorrect": true,
         "locationCorrect": true,
         "peopleCorrect": true,
@@ -1580,7 +1754,9 @@
         "location": "Nandigram ghat",
         "peopleCount": null,
         "injuries": [],
-        "resourcesNeeded": [],
+        "resourcesNeeded": [
+          "rescue_boat"
+        ],
         "urgency": "critical",
         "confidence": 0.3,
         "reason": "AI unavailable, rule-based estimate: matched none (life-safety floor: drowning / swept)",
@@ -1593,6 +1769,7 @@
       },
       "assertedFacts": 0,
       "score": {
+        "strictUrgencyCorrect": true,
         "urgencyCorrect": true,
         "locationCorrect": true,
         "peopleCorrect": false,
@@ -1634,6 +1811,7 @@
       },
       "assertedFacts": 0,
       "score": {
+        "strictUrgencyCorrect": false,
         "urgencyCorrect": true,
         "locationCorrect": true,
         "peopleCorrect": true,
@@ -1671,6 +1849,7 @@
       },
       "assertedFacts": 0,
       "score": {
+        "strictUrgencyCorrect": false,
         "urgencyCorrect": true,
         "locationCorrect": true,
         "peopleCorrect": true,
@@ -1710,6 +1889,7 @@
       },
       "assertedFacts": 0,
       "score": {
+        "strictUrgencyCorrect": true,
         "urgencyCorrect": true,
         "locationCorrect": true,
         "peopleCorrect": true,
@@ -1735,7 +1915,9 @@
         "location": "Mahishadal",
         "peopleCount": null,
         "injuries": [],
-        "resourcesNeeded": [],
+        "resourcesNeeded": [
+          "evacuation"
+        ],
         "urgency": "medium",
         "confidence": 0.3,
         "reason": "AI unavailable, rule-based estimate: matched water",
@@ -1747,6 +1929,7 @@
       },
       "assertedFacts": 0,
       "score": {
+        "strictUrgencyCorrect": false,
         "urgencyCorrect": true,
         "locationCorrect": true,
         "peopleCorrect": true,
@@ -1786,6 +1969,7 @@
       },
       "assertedFacts": 0,
       "score": {
+        "strictUrgencyCorrect": false,
         "urgencyCorrect": false,
         "locationCorrect": true,
         "peopleCorrect": true,
@@ -1828,6 +2012,7 @@
       },
       "assertedFacts": 0,
       "score": {
+        "strictUrgencyCorrect": false,
         "urgencyCorrect": true,
         "locationCorrect": true,
         "peopleCorrect": true,
@@ -1865,6 +2050,7 @@
       },
       "assertedFacts": 0,
       "score": {
+        "strictUrgencyCorrect": true,
         "urgencyCorrect": true,
         "locationCorrect": false,
         "peopleCorrect": true,
@@ -1905,6 +2091,7 @@
       },
       "assertedFacts": 0,
       "score": {
+        "strictUrgencyCorrect": false,
         "urgencyCorrect": true,
         "locationCorrect": true,
         "peopleCorrect": true,
@@ -1932,7 +2119,9 @@
         "location": null,
         "peopleCount": null,
         "injuries": [],
-        "resourcesNeeded": [],
+        "resourcesNeeded": [
+          "evacuation"
+        ],
         "urgency": "low",
         "confidence": 0.3,
         "reason": "AI unavailable, rule-based estimate: matched none",
@@ -1944,6 +2133,7 @@
       },
       "assertedFacts": 0,
       "score": {
+        "strictUrgencyCorrect": true,
         "urgencyCorrect": true,
         "locationCorrect": true,
         "peopleCorrect": true,
@@ -1970,7 +2160,7 @@
         "peopleCount": 1,
         "injuries": [],
         "resourcesNeeded": [
-          "rescue_boat",
+          "evacuation",
           "ambulance"
         ],
         "urgency": "critical",
@@ -1986,6 +2176,7 @@
       },
       "assertedFacts": 0,
       "score": {
+        "strictUrgencyCorrect": true,
         "urgencyCorrect": true,
         "locationCorrect": true,
         "peopleCorrect": true,
@@ -2027,6 +2218,7 @@
       },
       "assertedFacts": 0,
       "score": {
+        "strictUrgencyCorrect": false,
         "urgencyCorrect": false,
         "locationCorrect": true,
         "peopleCorrect": true,
@@ -2066,6 +2258,7 @@
       },
       "assertedFacts": 0,
       "score": {
+        "strictUrgencyCorrect": true,
         "urgencyCorrect": true,
         "locationCorrect": true,
         "peopleCorrect": true,
@@ -2106,6 +2299,7 @@
       },
       "assertedFacts": 0,
       "score": {
+        "strictUrgencyCorrect": true,
         "urgencyCorrect": true,
         "locationCorrect": true,
         "peopleCorrect": true,
@@ -2143,6 +2337,7 @@
       },
       "assertedFacts": 0,
       "score": {
+        "strictUrgencyCorrect": false,
         "urgencyCorrect": false,
         "locationCorrect": true,
         "peopleCorrect": true,
@@ -2181,6 +2376,7 @@
       },
       "assertedFacts": 0,
       "score": {
+        "strictUrgencyCorrect": true,
         "urgencyCorrect": true,
         "locationCorrect": true,
         "peopleCorrect": true,
@@ -2223,6 +2419,7 @@
       },
       "assertedFacts": 0,
       "score": {
+        "strictUrgencyCorrect": true,
         "urgencyCorrect": true,
         "locationCorrect": true,
         "peopleCorrect": true,
@@ -2261,6 +2458,7 @@
       },
       "assertedFacts": 0,
       "score": {
+        "strictUrgencyCorrect": false,
         "urgencyCorrect": false,
         "locationCorrect": true,
         "peopleCorrect": true,
@@ -2297,6 +2495,7 @@
       },
       "assertedFacts": 0,
       "score": {
+        "strictUrgencyCorrect": true,
         "urgencyCorrect": true,
         "locationCorrect": true,
         "peopleCorrect": true,

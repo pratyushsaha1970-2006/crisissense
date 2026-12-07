@@ -81,8 +81,8 @@ export function VoiceInput({ onTranscript, disabled = false }: VoiceInputProps) 
   const { lang, t } = useT();
   const selectId = useId();
 
-  const [speechLang, setSpeechLang] = useState<SpeechLocale>(() => uiLangToSpeechLocale(lang));
-  const [userOverrodeLang, setUserOverrodeLang] = useState(false);
+  const [manualSpeechLang, setManualSpeechLang] = useState<SpeechLocale | null>(null);
+  const speechLang: SpeechLocale = manualSpeechLang ?? uiLangToSpeechLocale(lang);
   const [isListening, setIsListening] = useState(false);
   const [interimText, setInterimText] = useState("");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -93,14 +93,10 @@ export function VoiceInput({ onTranscript, disabled = false }: VoiceInputProps) 
   const gotResultRef = useRef<boolean>(false);
   const quickEmptyEndStreakRef = useRef<number>(0);
   const onTranscriptRef = useRef(onTranscript);
-  onTranscriptRef.current = onTranscript;
 
-  // Keep speech language aligned with UI language until manually overridden
   useEffect(() => {
-    if (!userOverrodeLang) {
-      setSpeechLang(uiLangToSpeechLocale(lang));
-    }
-  }, [lang, userOverrodeLang]);
+    onTranscriptRef.current = onTranscript;
+  }, [onTranscript]);
 
   const stopListening = useCallback((resetStreak = true) => {
     if (timeoutRef.current !== null) {
@@ -266,8 +262,7 @@ export function VoiceInput({ onTranscript, disabled = false }: VoiceInputProps) 
             value={speechLang}
             disabled={isListening || disabled}
             onChange={(e) => {
-              setUserOverrodeLang(true);
-              setSpeechLang(e.target.value as SpeechLocale);
+              setManualSpeechLang(e.target.value as SpeechLocale);
             }}
             className="min-h-11 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs sm:text-sm text-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"
           >

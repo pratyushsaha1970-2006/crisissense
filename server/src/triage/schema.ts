@@ -56,7 +56,7 @@ export const ExtractorResponseSchema = z
     .strict();
 
 /** Existing open primary incident sent for cross-wave deduplication only. */
-export const KnownIncidentSchema = z
+const KnownIncidentSchema = z
     .object({
         id: z.string().trim().min(1).max(40).regex(/^[\w-]+$/),
         text: z.string().trim().min(1).max(1000),
@@ -75,15 +75,12 @@ export const TriageRequestSchema = z
 
 export type TriageRequest = z.infer<typeof TriageRequestSchema>;
 
-export const VULNERABLE_GROUPS = [
-    "elderly",
-    "child",
-    "pregnant",
-    "medical_dependency",
-    "disability",
-] as const;
-
-export type VulnerableGroup = (typeof VULNERABLE_GROUPS)[number];
+export type VulnerableGroup =
+    | "elderly"
+    | "child"
+    | "pregnant"
+    | "medical_dependency"
+    | "disability";
 
 export type ResponseTarget = "15 min" | "1 hour" | "4 hours" | "12 hours";
 

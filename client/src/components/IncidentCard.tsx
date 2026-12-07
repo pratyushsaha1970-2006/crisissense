@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import type { ExtractedReport, TraceEntry, VulnerableGroup } from "../../../server/src/triage/schema.js";
 import { DEFAULT_PLACES, type PlaceOption } from "../data/places.js";
 import type { EditPatch, QueueItem } from "../state/queueReducer.js";
@@ -181,16 +181,16 @@ export function IncidentCard({
     .map((quote) => quote.trim())
     .filter((quote) => quote.length > 0);
 
-  const [pendingFocusEditButton, setPendingFocusEditButton] = useState(false);
+  const pendingFocusEditButtonRef = useRef(false);
 
   useEffect(() => {
     if (isEditing) {
       editUrgencyRef.current?.focus();
-    } else if (pendingFocusEditButton) {
-      setPendingFocusEditButton(false);
+    } else if (pendingFocusEditButtonRef.current) {
+      pendingFocusEditButtonRef.current = false;
       editButtonRef.current?.focus();
     }
-  }, [isEditing, pendingFocusEditButton]);
+  }, [isEditing]);
 
   function openEditForm() {
     setUrgencyDraft(item.report.urgency);
@@ -201,21 +201,30 @@ export function IncidentCard({
     setIsEditing(true);
   }
 
-  function closeEditForm(restoreFocus = false) {
+  const closeEditForm = useCallback((restoreFocus = false) => {
+    if (restoreFocus) {
+      pendingFocusEditButtonRef.current = true;
+    }
     setIsEditing(false);
     setEditError(null);
-    if (restoreFocus) {
-      setPendingFocusEditButton(true);
-    }
-  }
+  }, []);
 
-  function handleEditFormKeyDown(event: KeyboardEvent<HTMLFormElement>) {
-    if (event.key === "Escape") {
-      event.preventDefault();
-      event.stopPropagation();
-      closeEditForm(true);
+  useEffect(() => {
+    if (!isEditing) {
+      return;
     }
-  }
+    function handleDocumentKeyDown(event: globalThis.KeyboardEvent) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        closeEditForm(true);
+      }
+    }
+    document.addEventListener("keydown", handleDocumentKeyDown);
+    return () => {
+      document.removeEventListener("keydown", handleDocumentKeyDown);
+    };
+  }, [isEditing, closeEditForm]);
 
   function handleEditSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -506,7 +515,6 @@ export function IncidentCard({
       {isEditing && (
         <form
           onSubmit={handleEditSubmit}
-          onKeyDown={handleEditFormKeyDown}
           noValidate
           className="rounded-lg border border-sky-500/50 bg-slate-950 p-3 space-y-3"
         >

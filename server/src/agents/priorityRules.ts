@@ -117,11 +117,11 @@ export function hasLifeThreatKeyword(text: string): LifeThreatMatch {
   return { matched: false, label: null };
 }
 
-export function responseTargetForUrgency(urgency: UrgencyLevel): ResponseTarget {
+function responseTargetForUrgency(urgency: UrgencyLevel): ResponseTarget {
   return RESPONSE_TARGETS[urgency];
 }
 
-export function clampScoreToBand(score: number, urgency: UrgencyLevel): number {
+function clampScoreToBand(score: number, urgency: UrgencyLevel): number {
   const band = SCORE_BANDS[urgency];
   return Math.max(band.min, Math.min(band.max, Math.round(score)));
 }

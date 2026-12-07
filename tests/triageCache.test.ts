@@ -50,7 +50,7 @@ describe("TriageCache", () => {
   });
 
   it("enforces max size of 200 entries with LRU eviction", () => {
-    let nowMs = 1_000;
+    const nowMs = 1_000;
     const cache = new TriageCache({
       maxEntries: 200,
       ttlMs: 15 * 60 * 1000,

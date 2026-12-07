@@ -224,15 +224,22 @@ export const en = {
   "trust.offlineMissing":
     "Offline evaluation not run yet. Run npm run eval -- --offline, then npm run trust:build.",
   "trust.columnMeta": "{version} · {count} items · {date}",
+  "trust.aiCoverageNote": "AI handled {handled} of {total}; the rest used the rule backup.",
   "trust.na": "n/a",
   "trust.naZeroFacts": "n/a (0 facts checked)",
   "trust.fallbackRatio": "{fallback} / {total}",
-  "trust.metric.urgencyAccuracy.label": "Urgency accuracy",
+  "trust.metric.strictUrgencyAccuracy.label": "Urgency accuracy (strict)",
+  "trust.metric.strictUrgencyAccuracy.explanation":
+    "Prediction matches the primary labelled urgency.",
+  "trust.metric.urgencyAccuracy.label": "Urgency accuracy (lenient)",
   "trust.metric.urgencyAccuracy.explanation":
-    "Exact or allowed match against labelled incident priority.",
+    "Prediction matches any allowed labelled priority alternative.",
   "trust.metric.criticalRecall.label": "Critical recall",
   "trust.metric.criticalRecall.explanation":
     "Share of truly critical emergencies detected without under-rating.",
+  "trust.metric.criticalPrecision.label": "Critical precision",
+  "trust.metric.criticalPrecision.explanation":
+    "Share of predicted critical reports that were expected critical.",
   "trust.metric.locationAccuracy.label": "Location accuracy",
   "trust.metric.locationAccuracy.explanation":
     "Extracted place matches the labelled neighbourhood or town.",
@@ -254,11 +261,19 @@ export const en = {
   "trust.metric.hallucinationRate.label": "Hallucination rate",
   "trust.metric.hallucinationRate.explanation":
     "Asserted facts stripped by ground-check verification.",
+  "trust.metric.aiCoverage.label": "AI coverage",
+  "trust.metric.aiCoverage.explanation":
+    "Share of items handled by AI rather than the rule backup.",
   "trust.metric.fallbackCount.label": "Fallback count",
   "trust.metric.fallbackCount.explanation":
     "Messages handled by rule backup instead of an AI model.",
   "trust.matrixCaption": "{title} urgency confusion matrix (expected rows vs predicted columns)",
   "trust.matrixCorner": "Expected \\ Predicted",
+  "trust.perLang.caption": "{title} accuracy by language",
+  "trust.perLang.language": "Language",
+  "trust.perLang.n": "n",
+  "trust.perLang.urgency": "Urgency (lenient)",
+  "trust.perLang.location": "Location",
   "trust.caveat":
     "Benchmark caveat: figures above reflect a synthetic 40-message labelled evaluation set and do not guarantee field performance during a real disaster. Operators must verify flagged and high-severity reports before dispatch.",
 

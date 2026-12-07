@@ -7,8 +7,6 @@ export interface PlaceOption {
   lng: number;
 }
 
-export const GAZETTEER_VERSION = gazetteerJson.version;
-
 export const DEFAULT_PLACES: readonly PlaceOption[] = gazetteerJson.places.map((place) => ({
   key: place.key,
   name: place.name,

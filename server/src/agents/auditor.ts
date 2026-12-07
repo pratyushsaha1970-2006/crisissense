@@ -13,14 +13,14 @@ const AUDITOR_TIMEOUT_MS = 20_000;
 const FIRE_OR_RESCUE_RE =
   /\b(?:fire|aag|flame|smoke|burn|burning|collapse|collapsed|debris|rubble|wall|building|trapped|rescue|electrocution|sparks|chemical|gas leak|bhenge|chapa|atke|dhas|malba|phanse|tree|fallen\s+tree|ped|gaach|branch|road\s+blocked)\b|আগুন|ভেঙে|ধসে|চাপা|আটকে|গাছ|आग|ढह|गिरा|मलबा|फंसे|चिंगारी|केमिकल|पेड़/iu;
 
-export const AuditIssueSchema = z
+const AuditIssueSchema = z
   .object({
     type: z.enum(AUDIT_ISSUE_TYPES),
     detail: z.string().trim().min(1).max(200)
   })
   .strict();
 
-export const AuditEntrySchema = z
+const AuditEntrySchema = z
   .object({
     id: z.string().min(1).max(20),
     verdict: z.enum(["pass", "review"]),
@@ -28,7 +28,7 @@ export const AuditEntrySchema = z
   })
   .strict();
 
-export const AuditorResponseSchema = z
+const AuditorResponseSchema = z
   .object({
     audits: z.array(AuditEntrySchema).max(50)
   })
@@ -62,7 +62,7 @@ function escapeTagContent(text: string): string {
   return text.replace(/</g, "＜").replace(/>/g, "＞");
 }
 
-export function buildAuditorUserContent(items: readonly AuditorItemInput[]): string {
+function buildAuditorUserContent(items: readonly AuditorItemInput[]): string {
   const payload = items.map((item) => ({
     id: item.id,
     text: item.maskedText,
@@ -82,7 +82,7 @@ export function buildAuditorUserContent(items: readonly AuditorItemInput[]): str
   return `<cases>\n${json}\n</cases>`;
 }
 
-export function runDeterministicAudit(
+function runDeterministicAudit(
   maskedText: string,
   report: ExtractedReport,
   suggestions: readonly ResourceSuggestion[] = []

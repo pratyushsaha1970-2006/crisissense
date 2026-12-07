@@ -45,7 +45,7 @@ function AppContent() {
   const [serverStatus, setServerStatus] = useState<ServerStatus>("checking");
   const [activeTab, setActiveTab] = useState<WorkspaceTab>("triage");
   const [places, setPlaces] = useState<readonly PlaceOption[]>(DEFAULT_PLACES);
-  const [focusCardId, setFocusCardId] = useState<string | null>(null);
+  const focusCardIdRef = useRef<string | null>(null);
   const [queueState, dispatch] = useReducer(queueReducer, initialQueueState);
   const [retryingId, setRetryingId] = useState<string | null>(null);
   const tabRefs = useRef<Partial<Record<WorkspaceTab, HTMLButtonElement | null>>>({});
@@ -105,15 +105,16 @@ function AppContent() {
   }, []);
 
   useEffect(() => {
-    if (activeTab !== "triage" || !focusCardId) {
+    const pendingId = focusCardIdRef.current;
+    if (activeTab !== "triage" || !pendingId) {
       return;
     }
-    const target = document.getElementById(`incident-card-${focusCardId}`);
+    const target = document.getElementById(`incident-card-${pendingId}`);
     if (target) {
+      focusCardIdRef.current = null;
       target.focus();
-      setFocusCardId(null);
     }
-  }, [activeTab, focusCardId, queueState.items]);
+  }, [activeTab, queueState.items]);
 
   const statusText =
     serverStatus === "ok"
@@ -161,8 +162,8 @@ function AppContent() {
   }
 
   function handleShowInQueue(itemId: string) {
+    focusCardIdRef.current = itemId;
     setActiveTab("triage");
-    setFocusCardId(itemId);
   }
 
   async function handleRetryWithAi(id: string, text: string) {
@@ -287,6 +288,7 @@ function AppContent() {
 
           <div
             role="tablist"
+            tabIndex={-1}
             aria-label={t("nav.tablistLabel")}
             onKeyDown={handleTabKeyDown}
             className="flex max-w-full overflow-x-auto gap-1"
