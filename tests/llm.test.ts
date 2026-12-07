@@ -230,13 +230,76 @@ describe("createGeminiClient", () => {
     expect(modelsCalled).toEqual(["model-1", "model-2"]);
   });
 
-  it("sends thinkingConfig and remembers models that reject thinking with 400", async () => {
+  it("503 on model 1 retries once after 1500ms + jitter when > 25s budget remain and succeeds on retry", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const delays: number[] = [];
+    let calls = 0;
+
+    const client = createGeminiClient("fake-key", ["model-1", "model-2"], {
+      retry503DelayMs: 1_500,
+      jitterMs: () => 40,
+      sleep: async (ms) => {
+        delays.push(ms);
+      },
+      generateContent: async () => {
+        calls += 1;
+        if (calls === 1) {
+          throw Object.assign(new Error("UNAVAILABLE"), { status: 503 });
+        }
+        return { text: '{"reports":[]}' };
+      }
+    });
+
+    const result = await client.generateJson({
+      system: "sys",
+      user: "usr",
+      jsonSchema: { type: "object" },
+      timeoutMs: 30_000
+    });
+
+    expect(result).toEqual({ text: '{"reports":[]}', modelUsed: "model-1" });
+    expect(calls).toBe(2);
+    expect(delays).toEqual([1_540]);
+  });
+
+  it("caps per-attempt timeout at 20000 ms even with a 55000 ms budget", async () => {
+    vi.useFakeTimers();
+    let seenSignal: AbortSignal | undefined;
+
+    const client = createGeminiClient("fake-key", ["model-1"], {
+      generateContent: ({ config }) =>
+        new Promise((_resolve, reject) => {
+          seenSignal = config.abortSignal;
+          config.abortSignal?.addEventListener("abort", () => reject(new Error("aborted")), {
+            once: true
+          });
+        })
+    });
+
+    const promise = client
+      .generateJson({
+        system: "sys",
+        user: "usr",
+        jsonSchema: { type: "object" },
+        timeoutMs: 55_000
+      })
+      .catch((err: unknown) => err);
+
+    await vi.advanceTimersByTimeAsync(19_999);
+    expect(seenSignal?.aborted).toBe(false);
+
+    await vi.advanceTimersByTimeAsync(1);
+    expect(seenSignal?.aborted).toBe(true);
+    const err = await promise;
+    expect(err).toBeInstanceOf(Error);
+  });
+
+  it("defaults thinkingConfig to MINIMAL and remembers models that reject thinking with 400", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     const sentThinkingLevels: Array<ThinkingLevel | undefined> = [];
     let callCount = 0;
 
     const client = createGeminiClient("fake-key", ["model-no-think"], {
-      thinking: "low",
       generateContent: async ({ config }) => {
         callCount += 1;
         sentThinkingLevels.push(config.thinkingConfig?.thinkingLevel);
@@ -262,6 +325,6 @@ describe("createGeminiClient", () => {
       timeoutMs: 5000
     });
 
-    expect(sentThinkingLevels).toEqual([ThinkingLevel.LOW, undefined, undefined]);
+    expect(sentThinkingLevels).toEqual([ThinkingLevel.MINIMAL, undefined, undefined]);
   });
 });

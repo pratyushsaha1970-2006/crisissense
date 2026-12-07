@@ -26,6 +26,9 @@ export interface GeminiEnvInput {
 export interface GeminiClientOptions {
   thinking?: string;
   now?: () => number;
+  sleep?: (ms: number) => Promise<void>;
+  retry503DelayMs?: number;
+  jitterMs?: () => number;
   generateContent?: (params: {
     model: string;
     contents: string;
@@ -33,9 +36,12 @@ export interface GeminiClientOptions {
   }) => Promise<{ text?: string }>;
 }
 
-const MAX_ATTEMPT_TIMEOUT_MS = 15_000;
+const MAX_ATTEMPT_TIMEOUT_MS = 20_000;
 const COOLDOWN_429_MS = 60_000;
 const COOLDOWN_503_OR_TIMEOUT_MS = 20_000;
+const FIRST_MODEL_503_RETRY_DELAY_MS = 1_500;
+const FIRST_MODEL_503_MIN_BUDGET_MS = 25_000;
+const DEFAULT_MAX_JITTER_MS = 250;
 
 export function parseModelChain(env: GeminiEnvInput): string[] {
   const fromList = (env.GEMINI_MODELS ?? "")
@@ -62,7 +68,7 @@ export function parseModelChain(env: GeminiEnvInput): string[] {
 }
 
 function resolveThinkingLevel(raw?: string): ThinkingLevel {
-  const normalized = (raw ?? "low").trim().toUpperCase();
+  const normalized = (raw ?? "minimal").trim().toUpperCase();
   switch (normalized) {
     case "MINIMAL":
       return ThinkingLevel.MINIMAL;
@@ -75,8 +81,16 @@ function resolveThinkingLevel(raw?: string): ThinkingLevel {
     case "XHIGH":
       return ThinkingLevel.XHIGH;
     default:
-      return ThinkingLevel.LOW;
+      return ThinkingLevel.MINIMAL;
   }
+}
+
+function defaultSleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function defaultJitter(): number {
+  return Math.floor(Math.random() * DEFAULT_MAX_JITTER_MS);
 }
 
 function getHttpStatus(err: unknown): number | undefined {
@@ -161,6 +175,9 @@ export function createGeminiClient(
       ai!.models.generateContent(params));
 
   const now = options.now ?? (() => Date.now());
+  const sleep = options.sleep ?? defaultSleep;
+  const retry503DelayMs = options.retry503DelayMs ?? FIRST_MODEL_503_RETRY_DELAY_MS;
+  const jitterMs = options.jitterMs ?? defaultJitter;
   const thinkingLevel = resolveThinkingLevel(options.thinking ?? process.env.GEMINI_THINKING);
   const modelsWithoutThinking = new Set<string>();
   const modelCooldowns = new Map<string, number>();
@@ -244,6 +261,7 @@ export function createGeminiClient(
 
   async function tryModel(
     targetModel: string,
+    isFirstModelInChain: boolean,
     args: LlmGenerateJsonArgs,
     callDeadline: number,
     modelsLeftToTry: number
@@ -252,6 +270,7 @@ export function createGeminiClient(
     let schemaRetried = false;
     let includeThinking = !modelsWithoutThinking.has(targetModel);
     let thinkingRetried = false;
+    let firstModel503Retried = false;
     let attemptNumber = 0;
 
     while (true) {
@@ -314,6 +333,20 @@ export function createGeminiClient(
           continue;
         }
 
+        const remainingAfterFailure = callDeadline - now();
+        if (
+          !timedOut &&
+          isFirstModelInChain &&
+          !firstModel503Retried &&
+          isUnavailableError(err) &&
+          remainingAfterFailure > FIRST_MODEL_503_MIN_BUDGET_MS
+        ) {
+          firstModel503Retried = true;
+          const waitMs = retry503DelayMs + jitterMs();
+          await sleep(waitMs);
+          continue;
+        }
+
         if (isRateLimitError(err)) {
           modelCooldowns.set(targetModel, now() + COOLDOWN_429_MS);
         } else if (timedOut || isUnavailableError(err)) {
@@ -345,10 +378,17 @@ export function createGeminiClient(
         }
 
         const targetModel = eligibleModels[i]!;
+        const isFirstModelInChain = targetModel === models[0];
         const modelsLeftToTry = eligibleModels.length - i;
 
         try {
-          const text = await tryModel(targetModel, args, callDeadline, modelsLeftToTry);
+          const text = await tryModel(
+            targetModel,
+            isFirstModelInChain,
+            args,
+            callDeadline,
+            modelsLeftToTry
+          );
           return { text, modelUsed: targetModel };
         } catch (err) {
           lastError = err;

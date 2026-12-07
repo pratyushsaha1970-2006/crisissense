@@ -34,6 +34,16 @@ function makeItem(
     needsVerification,
     verificationReasons: needsVerification ? ["Low confidence"] : [],
     vulnerableGroups: [],
+    priorityScore: urgency === "critical" ? 90 : urgency === "high" ? 70 : urgency === "medium" ? 45 : 15,
+    responseTarget:
+      urgency === "critical"
+        ? "15 min"
+        : urgency === "high"
+          ? "1 hour"
+          : urgency === "medium"
+            ? "4 hours"
+            : "12 hours",
+    trace: [],
     operatorStatus: "Pending"
   };
 }

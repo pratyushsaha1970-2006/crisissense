@@ -1,4 +1,22 @@
-import type { ExtractedReport, TriageResult } from "../../../server/src/triage/schema.js";
+import type {
+  ExtractedReport,
+  ResponseTarget,
+  TriageResult
+} from "../../../server/src/triage/schema.js";
+
+const RESPONSE_TARGETS: Readonly<Record<ExtractedReport["urgency"], ResponseTarget>> = {
+  critical: "15 min",
+  high: "1 hour",
+  medium: "4 hours",
+  low: "12 hours"
+};
+
+const DEFAULT_SCORE_BY_URGENCY: Readonly<Record<ExtractedReport["urgency"], number>> = {
+  critical: 85,
+  high: 65,
+  medium: 40,
+  low: 10
+};
 
 export type OperatorStatus =
   | "Pending"
@@ -81,6 +99,9 @@ function cloneResult(result: TriageResult): QueueItem {
     needsVerification: result.needsVerification,
     verificationReasons: [...result.verificationReasons],
     vulnerableGroups: [...(result.vulnerableGroups ?? [])],
+    priorityScore: result.priorityScore ?? DEFAULT_SCORE_BY_URGENCY[result.report.urgency],
+    responseTarget: result.responseTarget ?? RESPONSE_TARGETS[result.report.urgency],
+    trace: (result.trace ?? []).map((entry) => ({ ...entry })),
     operatorStatus: "Pending"
   };
 }
@@ -140,6 +161,11 @@ export function queueReducer(state: QueueState, action: QueueAction): QueueState
             location: action.patch.location,
             peopleCount: action.patch.peopleCount
           },
+          priorityScore:
+            item.report.urgency === action.patch.urgency
+              ? item.priorityScore
+              : DEFAULT_SCORE_BY_URGENCY[action.patch.urgency],
+          responseTarget: RESPONSE_TARGETS[action.patch.urgency],
           operatorStatus: "Edited by operator" as const,
           previousStatus: undefined,
           needsVerification: false,

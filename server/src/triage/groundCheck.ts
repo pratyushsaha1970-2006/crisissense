@@ -41,7 +41,8 @@ function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-function hasPeopleCountInText(count: number, normalizedText: string): boolean {
+export function hasNumberInText(count: number, originalText: string): boolean {
+  const normalizedText = normalizeWhitespace(originalText);
   const digitNormalized = normalizeDigits(normalizedText);
   const digitRegex = new RegExp(`(?<!\\d)${count}(?!\\d)`);
   if (digitRegex.test(digitNormalized)) {
@@ -117,7 +118,7 @@ export function groundReport(report: ExtractedReport, originalText: string): Gro
 
   let peopleRemoved = false;
   let peopleCount = report.peopleCount;
-  if (peopleCount !== null && !hasPeopleCountInText(peopleCount, normalizedOriginal)) {
+  if (peopleCount !== null && !hasNumberInText(peopleCount, normalizedOriginal)) {
     peopleCount = null;
     peopleRemoved = true;
     reasons.push("people count not found in message");

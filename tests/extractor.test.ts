@@ -23,6 +23,7 @@ describe("geminiExtractorSchema", () => {
 describe("extract batching, concurrency, circuit breaker, and safe logging", () => {
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.useRealTimers();
   });
 
   it("passes geminiExtractorSchema to llm.generateJson", async () => {
@@ -82,11 +83,102 @@ describe("extract batching, concurrency, circuit breaker, and safe logging", () 
       text: `help in Haldia ${idx + 1}`
     }));
 
-    const summary = await extract(items, fakeLlm);
+    const summary = await extract(items, fakeLlm, { staggerMs: 0 });
 
     expect(batchSizes.sort((a, b) => b - a)).toEqual([4, 4, 2]);
     expect(maxConcurrent).toBeLessThanOrEqual(3);
     expect(summary.reports.size).toBe(10);
+  });
+
+  it("staggers parallel batch starts by 1000 ms", async () => {
+    vi.useFakeTimers();
+    const startTimes: number[] = [];
+
+    const fakeLlm: LlmClient = {
+      generateJson: vi.fn(async (args: LlmGenerateJsonArgs) => {
+        startTimes.push(Date.now());
+        const ids = Array.from(args.user.matchAll(/<message id="(m\d+)">/g)).map((m) => m[1]!);
+        return {
+          text: JSON.stringify({
+            reports: ids.map((id) => ({
+              id,
+              language: "english",
+              location: "Haldia",
+              peopleCount: 1,
+              injuries: [],
+              resourcesNeeded: [],
+              urgency: "high",
+              confidence: 0.9,
+              reason: "Water rising in Haldia.",
+              evidence: ["Haldia"],
+              flags: []
+            }))
+          }),
+          modelUsed: "gemini-2.5-flash"
+        };
+      })
+    };
+
+    const items = Array.from({ length: 10 }, (_, idx) => ({
+      id: `m${idx + 1}`,
+      text: `help in Haldia ${idx + 1}`
+    }));
+
+    const promise = extract(items, fakeLlm);
+    await vi.advanceTimersByTimeAsync(2_000);
+    const summary = await promise;
+
+    expect(summary.reports.size).toBe(10);
+    expect(startTimes).toHaveLength(3);
+    expect(startTimes[1]! - startTimes[0]!).toBe(1_000);
+    expect(startTimes[2]! - startTimes[0]!).toBe(2_000);
+  });
+
+  it("splits a failed batch of 4 into 4 single calls and falls back only on still-failing ones", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const callSizes: number[] = [];
+
+    const fakeLlm: LlmClient = {
+      generateJson: vi.fn(async (args: LlmGenerateJsonArgs) => {
+        const ids = Array.from(args.user.matchAll(/<message id="(m\d+)">/g)).map((m) => m[1]!);
+        callSizes.push(ids.length);
+
+        if (ids.length === 4 || ids[0] === "m3") {
+          throw Object.assign(new Error("503 Unavailable"), { status: 503 });
+        }
+
+        return {
+          text: JSON.stringify({
+            reports: ids.map((id) => ({
+              id,
+              language: "english",
+              location: "Haldia",
+              peopleCount: 1,
+              injuries: [],
+              resourcesNeeded: [],
+              urgency: "high",
+              confidence: 0.9,
+              reason: "Help in Haldia.",
+              evidence: ["Haldia"],
+              flags: []
+            }))
+          }),
+          modelUsed: "gemini-2.5-flash"
+        };
+      })
+    };
+
+    const items = Array.from({ length: 4 }, (_, idx) => ({
+      id: `m${idx + 1}`,
+      text: `help in Haldia ${idx + 1}`
+    }));
+
+    const summary = await extract(items, fakeLlm, { requestBudgetMs: 40_000 });
+    expect(callSizes).toEqual([4, 1, 1, 1, 1]);
+    expect(summary.reports.has("m1")).toBe(true);
+    expect(summary.reports.has("m2")).toBe(true);
+    expect(summary.reports.has("m3")).toBe(false);
+    expect(summary.reports.has("m4")).toBe(true);
   });
 
   it("opens circuit breaker after 3 failed batches, skips AI while open, half-opens after 60s, and closes on success", async () => {
@@ -122,18 +214,23 @@ describe("extract batching, concurrency, circuit breaker, and safe logging", () 
 
     const fakeLlm: LlmClient = { generateJson };
 
-    // 12 messages = 3 batches of 4; all 3 fail -> circuit opens
+    // 12 messages = 3 batches of 4; budget < 10s prevents split-on-failure; all 3 fail -> circuit opens
     const batchOf12 = Array.from({ length: 12 }, (_, idx) => ({
       id: `m${idx + 1}`,
       text: `help at Haldia ${idx + 1}`
     }));
-    const firstSummary = await extract(batchOf12, fakeLlm, { circuitBreaker: breaker });
+    const firstSummary = await extract(batchOf12, fakeLlm, {
+      circuitBreaker: breaker,
+      staggerMs: 0,
+      requestBudgetMs: 5_000
+    });
     expect(firstSummary.circuitOpen).toBe(true);
     expect(generateJson).toHaveBeenCalledTimes(3);
 
     // While open, fake LLM is not called at all
     const skippedSummary = await extract([{ id: "m1", text: "help at Haldia" }], fakeLlm, {
-      circuitBreaker: breaker
+      circuitBreaker: breaker,
+      staggerMs: 0
     });
     expect(skippedSummary.circuitOpen).toBe(true);
     expect(skippedSummary.reports.size).toBe(0);
@@ -143,7 +240,8 @@ describe("extract batching, concurrency, circuit breaker, and safe logging", () 
     nowMs += 60_000;
     shouldFail = false;
     const recoveredSummary = await extract([{ id: "m1", text: "help at Haldia" }], fakeLlm, {
-      circuitBreaker: breaker
+      circuitBreaker: breaker,
+      staggerMs: 0
     });
     expect(recoveredSummary.circuitOpen).toBe(false);
     expect(recoveredSummary.reports.size).toBe(1);
@@ -166,7 +264,7 @@ describe("extract batching, concurrency, circuit breaker, and safe logging", () 
     };
 
     const secretMessage = "SECRET_CITIZEN_TEXT_DO_NOT_LOG";
-    await extract([{ id: "m1", text: secretMessage }], fakeLlm);
+    await extract([{ id: "m1", text: secretMessage }], fakeLlm, { requestBudgetMs: 5_000 });
 
     expect(warnSpy).toHaveBeenCalledTimes(1);
     const firstLine = String(warnSpy.mock.calls[0]?.[0] ?? "");

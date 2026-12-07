@@ -36,3 +36,60 @@ export const geminiExtractorSchema = {
     },
     required: ["reports"],
 } as const;
+
+export const geminiPrioritizerSchema = {
+    type: "object",
+    properties: {
+        decisions: {
+            type: "array",
+            items: {
+                type: "object",
+                properties: {
+                    id: str,
+                    urgency: { type: "string", enum: [...URGENCY] },
+                    priorityScore: { type: "integer" },
+                    reason: str,
+                },
+                required: ["id", "urgency", "priorityScore", "reason"],
+            },
+        },
+    },
+    required: ["decisions"],
+} as const;
+
+export const AUDIT_ISSUE_TYPES = [
+    "unsupported_fact",
+    "reason_mismatch",
+    "urgency_mismatch",
+    "resource_mismatch",
+    "manipulation",
+] as const;
+
+export const geminiAuditorSchema = {
+    type: "object",
+    properties: {
+        audits: {
+            type: "array",
+            items: {
+                type: "object",
+                properties: {
+                    id: str,
+                    verdict: { type: "string", enum: ["pass", "review"] },
+                    issues: {
+                        type: "array",
+                        items: {
+                            type: "object",
+                            properties: {
+                                type: { type: "string", enum: [...AUDIT_ISSUE_TYPES] },
+                                detail: str,
+                            },
+                            required: ["type", "detail"],
+                        },
+                    },
+                },
+                required: ["id", "verdict", "issues"],
+            },
+        },
+    },
+    required: ["audits"],
+} as const;

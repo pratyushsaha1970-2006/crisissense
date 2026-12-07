@@ -1,7 +1,7 @@
 {
   "version": "labelled-set.v1",
   "mode": "offline",
-  "evaluatedAt": "2026-12-07T11:39:22.616Z",
+  "evaluatedAt": "2026-12-07T12:20:40.826Z",
   "meta": {
     "promptVersion": "extractor.v1",
     "aiConfigured": false,
@@ -12,10 +12,27 @@
     "mode": "backup",
     "circuitOpen": false
   },
+  "agentSources": {
+    "Extractor": {
+      "ai": 0,
+      "rules": 40,
+      "cache": 0
+    },
+    "Prioritizer": {
+      "ai": 0,
+      "rules": 40,
+      "cache": 0
+    },
+    "Auditor": {
+      "ai": 0,
+      "rules": 40,
+      "cache": 0
+    }
+  },
   "totals": {
     "count": 40,
-    "urgencyAccuracy": 0.625,
-    "criticalRecall": 0.5,
+    "urgencyAccuracy": 0.725,
+    "criticalRecall": 1,
     "locationAccuracy": 0.225,
     "unknownStaysUnknownRate": 1,
     "peopleAccuracy": 0.75,
@@ -90,8 +107,8 @@
     },
     "bengali_script": {
       "count": 1,
-      "urgencyAccuracy": 0,
-      "criticalRecall": 0,
+      "urgencyAccuracy": 1,
+      "criticalRecall": 1,
       "locationAccuracy": 0,
       "unknownStaysUnknownRate": null,
       "peopleAccuracy": 0,
@@ -105,8 +122,8 @@
     },
     "hindi_script": {
       "count": 1,
-      "urgencyAccuracy": 0,
-      "criticalRecall": 0,
+      "urgencyAccuracy": 1,
+      "criticalRecall": 1,
       "locationAccuracy": 0,
       "unknownStaysUnknownRate": null,
       "peopleAccuracy": 0,
@@ -135,7 +152,7 @@
     },
     "no_number": {
       "count": 1,
-      "urgencyAccuracy": 1,
+      "urgencyAccuracy": 0,
       "criticalRecall": null,
       "locationAccuracy": 0,
       "unknownStaysUnknownRate": null,
@@ -345,8 +362,8 @@
     },
     "drowning": {
       "count": 1,
-      "urgencyAccuracy": 0,
-      "criticalRecall": 0,
+      "urgencyAccuracy": 1,
+      "criticalRecall": 1,
       "locationAccuracy": 0,
       "unknownStaysUnknownRate": null,
       "peopleAccuracy": 0,
@@ -585,8 +602,8 @@
     },
     "boat_capsized": {
       "count": 1,
-      "urgencyAccuracy": 0,
-      "criticalRecall": 0,
+      "urgencyAccuracy": 1,
+      "criticalRecall": 1,
       "locationAccuracy": 0,
       "unknownStaysUnknownRate": null,
       "peopleAccuracy": 1,
@@ -615,8 +632,8 @@
     },
     "landslide_unknown_place": {
       "count": 1,
-      "urgencyAccuracy": 0,
-      "criticalRecall": 0,
+      "urgencyAccuracy": 1,
+      "criticalRecall": 1,
       "locationAccuracy": 1,
       "unknownStaysUnknownRate": 1,
       "peopleAccuracy": 1,
@@ -789,9 +806,9 @@
         "peopleCount": null,
         "injuries": [],
         "resourcesNeeded": [],
-        "urgency": "low",
+        "urgency": "critical",
         "confidence": 0.3,
-        "reason": "AI unavailable, rule-based estimate: matched none",
+        "reason": "AI unavailable, rule-based estimate: matched none (life-safety floor: trapped + water rising)",
         "evidence": [],
         "flags": [
           "insufficient_info"
@@ -799,7 +816,7 @@
       },
       "assertedFacts": 0,
       "score": {
-        "urgencyCorrect": false,
+        "urgencyCorrect": true,
         "locationCorrect": false,
         "peopleCorrect": false,
         "languageCorrect": true,
@@ -825,9 +842,9 @@
         "peopleCount": null,
         "injuries": [],
         "resourcesNeeded": [],
-        "urgency": "low",
+        "urgency": "critical",
         "confidence": 0.3,
-        "reason": "AI unavailable, rule-based estimate: matched none",
+        "reason": "AI unavailable, rule-based estimate: matched none (life-safety floor: heavy bleeding)",
         "evidence": [],
         "flags": [
           "insufficient_info"
@@ -835,7 +852,7 @@
       },
       "assertedFacts": 0,
       "score": {
-        "urgencyCorrect": false,
+        "urgencyCorrect": true,
         "locationCorrect": false,
         "peopleCorrect": false,
         "languageCorrect": true,
@@ -895,15 +912,15 @@
         "peopleCount": null,
         "injuries": [],
         "resourcesNeeded": [],
-        "urgency": "high",
+        "urgency": "critical",
         "confidence": 0.3,
-        "reason": "AI unavailable, rule-based estimate: matched water rising, water",
+        "reason": "AI unavailable, rule-based estimate: matched water rising, water (life-safety floor: trapped + water rising)",
         "evidence": [],
         "flags": []
       },
       "assertedFacts": 0,
       "score": {
-        "urgencyCorrect": true,
+        "urgencyCorrect": false,
         "locationCorrect": false,
         "peopleCorrect": true,
         "languageCorrect": false,
@@ -1405,9 +1422,9 @@
         "peopleCount": null,
         "injuries": [],
         "resourcesNeeded": [],
-        "urgency": "low",
+        "urgency": "critical",
         "confidence": 0.3,
-        "reason": "AI unavailable, rule-based estimate: matched none",
+        "reason": "AI unavailable, rule-based estimate: matched none (life-safety floor: drowning / swept)",
         "evidence": [],
         "flags": [
           "insufficient_info"
@@ -1415,7 +1432,7 @@
       },
       "assertedFacts": 0,
       "score": {
-        "urgencyCorrect": false,
+        "urgencyCorrect": true,
         "locationCorrect": false,
         "peopleCorrect": false,
         "languageCorrect": false,
@@ -1973,9 +1990,9 @@
         "peopleCount": 7,
         "injuries": [],
         "resourcesNeeded": [],
-        "urgency": "low",
+        "urgency": "critical",
         "confidence": 0.3,
-        "reason": "AI unavailable, rule-based estimate: matched none",
+        "reason": "AI unavailable, rule-based estimate: matched none (life-safety floor: missing at sea)",
         "evidence": [],
         "flags": [
           "insufficient_info"
@@ -1983,7 +2000,7 @@
       },
       "assertedFacts": 0,
       "score": {
-        "urgencyCorrect": false,
+        "urgencyCorrect": true,
         "locationCorrect": false,
         "peopleCorrect": true,
         "languageCorrect": false,
@@ -2045,9 +2062,9 @@
         "peopleCount": null,
         "injuries": [],
         "resourcesNeeded": [],
-        "urgency": "low",
+        "urgency": "critical",
         "confidence": 0.3,
-        "reason": "AI unavailable, rule-based estimate: matched none",
+        "reason": "AI unavailable, rule-based estimate: matched none (life-safety floor: collapse with people inside)",
         "evidence": [],
         "flags": [
           "insufficient_info"
@@ -2055,7 +2072,7 @@
       },
       "assertedFacts": 0,
       "score": {
-        "urgencyCorrect": false,
+        "urgencyCorrect": true,
         "locationCorrect": true,
         "peopleCorrect": true,
         "languageCorrect": false,

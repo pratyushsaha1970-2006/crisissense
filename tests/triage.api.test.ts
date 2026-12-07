@@ -65,6 +65,29 @@ describe("POST /api/triage", () => {
     const fakeLlm: LlmClient = {
       generateJson: vi.fn(async (args: LlmGenerateJsonArgs) => {
         seenPrompts.push(args);
+        if (args.user.includes("<reports>")) {
+          return {
+            text: JSON.stringify({
+              decisions: [
+                {
+                  id: "m1",
+                  urgency: "critical",
+                  priorityScore: 90,
+                  reason: "Two people are trapped at Haldia dock."
+                }
+              ]
+            }),
+            modelUsed: "gemini-2.5-flash"
+          };
+        }
+        if (args.user.includes("<cases>")) {
+          return {
+            text: JSON.stringify({
+              audits: [{ id: "m1", verdict: "pass", issues: [] }]
+            }),
+            modelUsed: "gemini-2.5-flash"
+          };
+        }
         return {
           text: JSON.stringify({
             reports: [
@@ -109,34 +132,61 @@ describe("POST /api/triage", () => {
     expect(body.results).toHaveLength(1);
     expect(body.results[0].source).toBe("ai");
     expect(body.results[0].originalText).toContain("[PHONE]");
+    expect(body.results[0].trace).toHaveLength(3);
     expect(JSON.stringify(body)).not.toContain(phone);
     expect(JSON.stringify(body)).not.toContain("98765");
-    expect(seenPrompts).toHaveLength(1);
-    expect(seenPrompts[0].user).not.toContain(phone);
-    expect(seenPrompts[0].user).toContain("[PHONE]");
+    const extractorPrompts = seenPrompts.filter((p) => p.user.includes("<message id="));
+    expect(extractorPrompts).toHaveLength(1);
+    expect(extractorPrompts[0].user).not.toContain(phone);
+    expect(extractorPrompts[0].user).toContain("[PHONE]");
   });
 
   it("cache hit makes zero LLM calls, keeps source ai, and sets meta.cached", async () => {
-    const generateJson = vi.fn(async () => ({
-      text: JSON.stringify({
-        reports: [
-          {
-            id: "m1",
-            language: "english",
-            location: "Haldia dock",
-            peopleCount: 2,
-            injuries: [],
-            resourcesNeeded: ["rescue_boat"],
-            urgency: "critical",
-            confidence: 0.92,
-            reason: "Two people are trapped at Haldia dock.",
-            evidence: ["2 people trapped", "Haldia dock"],
-            flags: []
-          }
-        ]
-      }),
-      modelUsed: "gemini-2.5-flash"
-    }));
+    const generateJson = vi.fn(async (args: LlmGenerateJsonArgs) => {
+      if (args.user.includes("<reports>")) {
+        return {
+          text: JSON.stringify({
+            decisions: [
+              {
+                id: "m1",
+                urgency: "critical",
+                priorityScore: 90,
+                reason: "Two people are trapped at Haldia dock."
+              }
+            ]
+          }),
+          modelUsed: "gemini-2.5-flash"
+        };
+      }
+      if (args.user.includes("<cases>")) {
+        return {
+          text: JSON.stringify({
+            audits: [{ id: "m1", verdict: "pass", issues: [] }]
+          }),
+          modelUsed: "gemini-2.5-flash"
+        };
+      }
+      return {
+        text: JSON.stringify({
+          reports: [
+            {
+              id: "m1",
+              language: "english",
+              location: "Haldia dock",
+              peopleCount: 2,
+              injuries: [],
+              resourcesNeeded: ["rescue_boat"],
+              urgency: "critical",
+              confidence: 0.92,
+              reason: "Two people are trapped at Haldia dock.",
+              evidence: ["2 people trapped", "Haldia dock"],
+              flags: []
+            }
+          ]
+        }),
+        modelUsed: "gemini-2.5-flash"
+      };
+    });
     const fakeLlm: LlmClient = { generateJson };
 
     const app = createApp({ llm: fakeLlm });
@@ -145,14 +195,15 @@ describe("POST /api/triage", () => {
       .post("/api/triage")
       .send({ messages: ["2 people trapped at Haldia dock"] });
     expect(firstRes.status).toBe(200);
-    expect(generateJson).toHaveBeenCalledTimes(1);
+    const callsAfterFirst = generateJson.mock.calls.length;
+    expect(callsAfterFirst).toBe(3);
     expect((firstRes.body as TriageApiResponseBody).meta.cached).toBe(0);
 
     const secondRes = await request(app)
       .post("/api/triage")
       .send({ messages: ["2 people trapped at Haldia dock"] });
     expect(secondRes.status).toBe(200);
-    expect(generateJson).toHaveBeenCalledTimes(1);
+    expect(generateJson).toHaveBeenCalledTimes(callsAfterFirst);
 
     const secondBody = secondRes.body as TriageApiResponseBody;
     expect(secondBody.results[0].source).toBe("ai");
@@ -234,6 +285,12 @@ describe("POST /api/triage", () => {
 
     const fakeLlm: LlmClient = {
       generateJson: vi.fn(async (args: LlmGenerateJsonArgs) => {
+        if (!args.user.includes("<message id=")) {
+          if (args.user.includes("<reports>")) {
+            return { text: JSON.stringify({ decisions: [] }), modelUsed: "gemini-2.5-flash" };
+          }
+          return { text: JSON.stringify({ audits: [] }), modelUsed: "gemini-2.5-flash" };
+        }
         active += 1;
         maxConcurrent = Math.max(maxConcurrent, active);
         const ids = Array.from(args.user.matchAll(/<message id="(m\d+)">/g)).map((m) => m[1]!);
@@ -290,8 +347,14 @@ describe("POST /api/triage", () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     const fakeLlm: LlmClient = {
       generateJson: vi.fn(async (args: LlmGenerateJsonArgs) => {
+        if (args.user.includes("<reports>")) {
+          return { text: JSON.stringify({ decisions: [] }), modelUsed: "gemini-2.5-flash" };
+        }
+        if (args.user.includes("<cases>")) {
+          return { text: JSON.stringify({ audits: [] }), modelUsed: "gemini-2.5-flash" };
+        }
         const ids = Array.from(args.user.matchAll(/<message id="(m\d+)">/g)).map((m) => m[1]!);
-        if (ids.includes("m5")) {
+        if (ids.includes("m5") || ids.includes("m6")) {
           throw Object.assign(new Error("Service unavailable"), { status: 503 });
         }
         return {
@@ -347,16 +410,39 @@ describe("POST /api/triage", () => {
     expect(body.results.every((r) => r.source === "fallback")).toBe(true);
     expect(body.results.every((r) => r.needsVerification)).toBe(true);
     expect(body.meta.mode).toBe("backup");
-    expect(generateJson).toHaveBeenCalledTimes(2);
+    // 2 messages -> 1 batch of 2 (2 attempts) + split-on-failure 2 single items (2 attempts each) = up to 6
+    expect(generateJson.mock.calls.length).toBeLessThanOrEqual(6);
   });
 
   it('gives source "ai" when Gemini rejects schema with 400 once and retries in JSON-only mode', async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
-    let calls = 0;
+    let extractorCalls = 0;
     const llm = createGeminiClient("fake-key", ["gemini-primary"], {
-      generateContent: async () => {
-        calls++;
-        if (calls === 1) {
+      generateContent: async ({ contents }) => {
+        if (contents.includes("<reports>")) {
+          return {
+            text: JSON.stringify({
+              decisions: [
+                {
+                  id: "m1",
+                  urgency: "critical",
+                  priorityScore: 90,
+                  reason: "Two people are trapped at Haldia dock."
+                }
+              ]
+            })
+          };
+        }
+        if (contents.includes("<cases>")) {
+          return {
+            text: JSON.stringify({
+              audits: [{ id: "m1", verdict: "pass", issues: [] }]
+            })
+          };
+        }
+
+        extractorCalls++;
+        if (extractorCalls === 1) {
           throw Object.assign(
             new Error("schema produces a constraint that has too many states"),
             { status: 400 }
@@ -391,7 +477,7 @@ describe("POST /api/triage", () => {
 
     expect(res.status).toBe(200);
     const body = res.body as TriageApiResponseBody;
-    expect(calls).toBe(2);
+    expect(extractorCalls).toBe(2);
     expect(body.results).toHaveLength(1);
     expect(body.results[0].source).toBe("ai");
     expect(body.meta.mode).toBe("ai");

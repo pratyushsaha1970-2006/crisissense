@@ -311,6 +311,15 @@ async function main(): Promise<void> {
 
   const totals = summarizeRecords(records);
 
+  const agentSources: Record<string, { ai: number; rules: number; cache: number }> = {};
+  for (const res of output.results) {
+    for (const step of res.trace) {
+      const entry = agentSources[step.agent] ?? { ai: 0, rules: 0, cache: 0 };
+      entry[step.source] += 1;
+      agentSources[step.agent] = entry;
+    }
+  }
+
   const tableRows = Object.entries(byCategory).map(([category, m]) => ({
     category,
     n: m.count,
@@ -341,12 +350,14 @@ async function main(): Promise<void> {
 
   console.log(`\nCrisisSense Eval (${mode}) - ${dataset.version} (${records.length} items)`);
   console.table(tableRows);
+  console.log("Agent sources:", agentSources);
 
   const summary = {
     version: dataset.version,
     mode,
     evaluatedAt: new Date().toISOString(),
     meta: output.meta,
+    agentSources,
     totals,
     byCategory,
     items: records

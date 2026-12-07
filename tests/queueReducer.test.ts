@@ -27,6 +27,9 @@ function makeResult(overrides: Partial<TriageResult> = {}): TriageResult {
     needsVerification: true,
     verificationReasons: ["High urgency needs review"],
     vulnerableGroups: [],
+    priorityScore: 68,
+    responseTarget: "1 hour",
+    trace: [],
     ...overrides
   };
 }

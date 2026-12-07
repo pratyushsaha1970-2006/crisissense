@@ -32,6 +32,13 @@ function makeItem(overrides: Partial<QueueItem> = {}): QueueItem {
     needsVerification: true,
     verificationReasons: ["Rule-based fallback used", "critical urgency without a verified location"],
     vulnerableGroups: [],
+    priorityScore: 85,
+    responseTarget: "15 min",
+    trace: [
+      { agent: "Extractor", version: "v1", source: "rules" },
+      { agent: "Prioritizer", version: "v1", source: "rules" },
+      { agent: "Auditor", version: "v1", source: "rules" }
+    ],
     operatorStatus: "Pending",
     ...overrides
   };
@@ -175,7 +182,14 @@ describe("IncidentCard", () => {
       source: "fallback",
       needsVerification: true,
       verificationReasons: ["Rule-based fallback used"],
-      vulnerableGroups: ["elderly"]
+      vulnerableGroups: ["elderly"],
+      priorityScore: 87,
+      responseTarget: "15 min",
+      trace: [
+        { agent: "Extractor", version: "v1", source: "rules" },
+        { agent: "Prioritizer", version: "v1", source: "rules" },
+        { agent: "Auditor", version: "v1", source: "rules" }
+      ]
     };
 
     const aiItem = {
@@ -197,7 +211,14 @@ describe("IncidentCard", () => {
       source: "ai",
       needsVerification: false,
       verificationReasons: [],
-      vulnerableGroups: ["elderly"]
+      vulnerableGroups: ["elderly"],
+      priorityScore: 93,
+      responseTarget: "15 min",
+      trace: [
+        { agent: "Extractor", version: "v1", source: "ai", model: "gemini-2.5-flash" },
+        { agent: "Prioritizer", version: "v1", source: "ai", model: "gemini-2.5-flash" },
+        { agent: "Auditor", version: "v1", source: "ai", model: "gemini-2.5-flash", note: "pass" }
+      ]
     };
 
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {

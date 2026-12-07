@@ -32,6 +32,9 @@ function sortSectionItems(items: readonly QueueItem[]): QueueItem[] {
     if (a.needsVerification !== b.needsVerification) {
       return Number(b.needsVerification) - Number(a.needsVerification);
     }
+    if (a.priorityScore !== b.priorityScore) {
+      return b.priorityScore - a.priorityScore;
+    }
     return b.report.confidence - a.report.confidence;
   });
 }

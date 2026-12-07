@@ -31,6 +31,9 @@ describe("TriageCache", () => {
       report: makeReport("m1"),
       needsVerification: false,
       verificationReasons: [],
+      priorityScore: 68,
+      responseTarget: "1 hour",
+      trace: [],
       modelUsed: "gemini-2.5-flash",
       groundRemovals: 0,
       assertedFacts: 0
@@ -57,6 +60,9 @@ describe("TriageCache", () => {
         report: makeReport(`m${i}`),
         needsVerification: false,
         verificationReasons: [],
+        priorityScore: 68,
+        responseTarget: "1 hour",
+        trace: [],
         modelUsed: "gemini-2.5-flash",
         groundRemovals: 0,
         assertedFacts: 0
@@ -71,6 +77,9 @@ describe("TriageCache", () => {
       report: makeReport("m201"),
       needsVerification: false,
       verificationReasons: [],
+      priorityScore: 68,
+      responseTarget: "1 hour",
+      trace: [],
       modelUsed: "gemini-2.5-flash",
       groundRemovals: 0,
       assertedFacts: 0

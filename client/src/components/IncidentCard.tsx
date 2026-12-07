@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import type { ExtractedReport, VulnerableGroup } from "../../../server/src/triage/schema.js";
+import type { ExtractedReport, TraceEntry, VulnerableGroup } from "../../../server/src/triage/schema.js";
 import type { EditPatch, QueueItem } from "../state/queueReducer.js";
 
 type UrgencyLevel = ExtractedReport["urgency"];
@@ -37,6 +37,22 @@ const LANGUAGE_LABELS: Record<LanguageType, string> = {
   code_mixed: "Code-mixed",
   other: "Other"
 };
+
+function formatTraceEntry(entry: TraceEntry): string {
+  const sourceLabel =
+    entry.source === "ai"
+      ? entry.model
+        ? `AI (${entry.model})`
+        : "AI"
+      : entry.source === "cache"
+        ? "Cache"
+        : "Rules";
+  const parts = [`${entry.agent} ${entry.version}`, sourceLabel];
+  if (entry.note) {
+    parts.push(entry.note);
+  }
+  return parts.join(" · ");
+}
 
 const URGENCY_BADGE_STYLES: Record<
   UrgencyLevel,
@@ -254,6 +270,16 @@ export function IncidentCard({
           <dt className="text-slate-400">Confidence:</dt>
           <dd className="text-slate-100">{confidencePercent}%</dd>
         </div>
+
+        <div className="flex gap-1.5">
+          <dt className="text-slate-400">Priority score:</dt>
+          <dd className="text-slate-100">{item.priorityScore}/100</dd>
+        </div>
+
+        <div className="flex gap-1.5">
+          <dt className="text-slate-400">Respond within:</dt>
+          <dd className="text-slate-100">{item.responseTarget}</dd>
+        </div>
       </dl>
 
       <div className="space-y-1.5">
@@ -312,6 +338,17 @@ export function IncidentCard({
             : "Rule-based estimate · AI unavailable"}
         </span>
       </div>
+
+      {item.trace.length > 0 && (
+        <div className="rounded-lg border border-slate-800 bg-slate-950/70 px-3 py-2 space-y-1">
+          <p className="text-xs font-semibold text-slate-300">Decision trail</p>
+          <ul className="space-y-0.5 text-xs text-slate-300">
+            {item.trace.map((entry, index) => (
+              <li key={`${item.id}-trace-${index}`}>{formatTraceEntry(entry)}</li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       <details className="rounded-lg border border-slate-800 bg-slate-950 px-3 py-2 text-sm">
         <summary className="cursor-pointer font-medium text-slate-200 py-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">

@@ -74,6 +74,16 @@ export const VULNERABLE_GROUPS = [
 
 export type VulnerableGroup = (typeof VULNERABLE_GROUPS)[number];
 
+export type ResponseTarget = "15 min" | "1 hour" | "4 hours" | "12 hours";
+
+export interface TraceEntry {
+    agent: string;
+    version: string;
+    source: "ai" | "rules" | "cache";
+    model?: string;
+    note?: string;
+}
+
 /** One card the UI receives. */
 export interface TriageResult {
     id: string; // "m1", "m2", ... in input order
@@ -83,4 +93,7 @@ export interface TriageResult {
     needsVerification: boolean;
     verificationReasons: string[];
     vulnerableGroups: VulnerableGroup[];
+    priorityScore: number;
+    responseTarget: ResponseTarget;
+    trace: TraceEntry[];
 }
