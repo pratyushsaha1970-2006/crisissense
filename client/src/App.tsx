@@ -1,10 +1,20 @@
-import { useCallback, useEffect, useReducer, useRef, useState, type KeyboardEvent } from "react";
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useReducer,
+  useRef,
+  useState,
+  type KeyboardEvent
+} from "react";
 import type { TriageResult } from "../../server/src/triage/schema.js";
 import { DashboardStrip } from "./components/DashboardStrip.tsx";
 import { IntakePanel } from "./components/IntakePanel.tsx";
 import { QueuePanel } from "./components/QueuePanel.tsx";
 import { SimulateNightPanel } from "./components/SimulateNightPanel.tsx";
 import { TrustPanel } from "./components/TrustPanel.tsx";
+import { DEFAULT_PLACES, type PlaceOption } from "./data/places.ts";
 import { en, LanguageProvider, useT, type TranslationKey, type UiLanguage } from "./i18n/i18n.tsx";
 import {
   initialQueueState,
@@ -14,20 +24,28 @@ import {
   type TriageMeta
 } from "./state/queueReducer.ts";
 
+const LazyVerifiedMap = lazy(() => import("./components/VerifiedMap.tsx"));
+
 type ServerStatus = "checking" | "ok" | "unreachable";
-type WorkspaceTab = "triage" | "simulate" | "trust";
+type WorkspaceTab = "triage" | "simulate" | "trust" | "map";
 
 interface HealthResponse {
   status?: string;
   service?: string;
 }
 
-const TABS: readonly WorkspaceTab[] = ["triage", "simulate", "trust"];
+interface PlacesResponse {
+  places?: PlaceOption[];
+}
+
+const TABS: readonly WorkspaceTab[] = ["triage", "simulate", "trust", "map"];
 
 function AppContent() {
   const { lang, setLang, t } = useT();
   const [serverStatus, setServerStatus] = useState<ServerStatus>("checking");
   const [activeTab, setActiveTab] = useState<WorkspaceTab>("triage");
+  const [places, setPlaces] = useState<readonly PlaceOption[]>(DEFAULT_PLACES);
+  const [focusCardId, setFocusCardId] = useState<string | null>(null);
   const [queueState, dispatch] = useReducer(queueReducer, initialQueueState);
   const [retryingId, setRetryingId] = useState<string | null>(null);
   const tabRefs = useRef<Partial<Record<WorkspaceTab, HTMLButtonElement | null>>>({});
@@ -58,12 +76,44 @@ function AppContent() {
       }
     }
 
+    async function loadPlaces() {
+      try {
+        const response = await fetch("/api/places", {
+          signal: controller.signal
+        });
+        if (!response.ok) {
+          return;
+        }
+        const data = (await response.json()) as PlacesResponse;
+        if (Array.isArray(data.places) && data.places.length > 0) {
+          setPlaces(data.places);
+        }
+      } catch (err) {
+        if (err instanceof DOMException && err.name === "AbortError") {
+          return;
+        }
+        // Keep static gazetteer fallback when /api/places is unreachable
+      }
+    }
+
     void checkHealth();
+    void loadPlaces();
 
     return () => {
       controller.abort();
     };
   }, []);
+
+  useEffect(() => {
+    if (activeTab !== "triage" || !focusCardId) {
+      return;
+    }
+    const target = document.getElementById(`incident-card-${focusCardId}`);
+    if (target) {
+      target.focus();
+      setFocusCardId(null);
+    }
+  }, [activeTab, focusCardId, queueState.items]);
 
   const statusText =
     serverStatus === "ok"
@@ -108,6 +158,11 @@ function AppContent() {
 
   function handleSplit(id: string) {
     dispatch({ type: "split", id });
+  }
+
+  function handleShowInQueue(itemId: string) {
+    setActiveTab("triage");
+    setFocusCardId(itemId);
   }
 
   async function handleRetryWithAi(id: string, text: string) {
@@ -167,7 +222,19 @@ function AppContent() {
   const showQueueWorkspace = activeTab === "triage" || activeTab === "simulate";
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col">
+    <div className="min-h-screen overflow-x-clip bg-slate-950 text-slate-100 flex flex-col">
+      <a
+        href="#queue-panel"
+        onClick={() => {
+          if (!showQueueWorkspace) {
+            setActiveTab("triage");
+          }
+        }}
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 inline-flex min-h-11 items-center rounded-md bg-sky-600 px-4 py-2 text-sm font-semibold text-white shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+      >
+        {t("app.skipToQueue")}
+      </a>
+
       <div
         role="note"
         className="sticky top-0 z-50 w-full bg-amber-300 text-slate-950 border-b border-amber-500 px-4 py-2.5 text-sm sm:text-base font-semibold text-center"
@@ -239,7 +306,7 @@ function AppContent() {
                   aria-controls={`panel-${tabId}`}
                   tabIndex={selected ? 0 : -1}
                   onClick={() => setActiveTab(tabId)}
-                  className={`min-h-[44px] shrink-0 whitespace-nowrap rounded-t-lg border-b-2 px-4 py-2.5 text-sm font-semibold leading-snug focus:outline-none focus:ring-2 focus:ring-sky-300 motion-reduce:transition-none ${
+                  className={`min-h-[44px] shrink-0 whitespace-nowrap rounded-t-lg border-b-2 px-4 py-2.5 text-sm font-semibold leading-snug focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300 motion-reduce:transition-none ${
                     selected
                       ? "border-sky-400 bg-slate-950 text-sky-200"
                       : "border-transparent text-slate-300 hover:bg-slate-800/70 hover:text-white"
@@ -283,11 +350,12 @@ function AppContent() {
               />
             </div>
           </div>
-          <div className="md:col-span-7 space-y-5">
+          <div id="queue-panel" tabIndex={-1} className="md:col-span-7 space-y-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">
             <DashboardStrip stats={dashboardStats} />
             <QueuePanel
               items={queueState.items}
               meta={queueState.meta}
+              places={places}
               onConfirm={handleConfirm}
               onEdit={handleEdit}
               onReject={handleReject}
@@ -309,6 +377,29 @@ function AppContent() {
           hidden={activeTab !== "trust"}
         >
           <TrustPanel />
+        </div>
+
+        <div
+          id="panel-map"
+          role="tabpanel"
+          aria-labelledby="tab-map"
+          hidden={activeTab !== "map"}
+        >
+          {activeTab === "map" ? (
+            <Suspense
+              fallback={
+                <p className="rounded-xl border border-slate-800 bg-slate-900 p-4 text-sm text-slate-300">
+                  {t("map.loading")}
+                </p>
+              }
+            >
+              <LazyVerifiedMap
+                items={queueState.items}
+                places={places}
+                onShowInQueue={handleShowInQueue}
+              />
+            </Suspense>
+          ) : null}
         </div>
       </main>
 

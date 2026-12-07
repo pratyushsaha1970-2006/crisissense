@@ -2,6 +2,7 @@ import express, { type Express, type NextFunction, type Request, type Response }
 import { rateLimit } from "express-rate-limit";
 import helmet from "helmet";
 import { CircuitBreaker } from "./triage/circuitBreaker.js";
+import { getPlacesCatalog } from "./knowledge/gazetteer.js";
 import { createGeminiClient, parseModelChain, type LlmClient } from "./triage/llm.js";
 import { TriageRequestSchema } from "./triage/schema.js";
 import { triage, TriageCache } from "./triage/triageService.js";
@@ -51,11 +52,24 @@ export function createApp(deps?: AppDependencies): Express {
     message: { error: "Too many requests, please wait a minute." }
   });
 
+  const placesLimiter = rateLimit({
+    windowMs: deps?.rateLimitWindowMs ?? 60_000,
+    limit: deps?.rateLimitMax ?? 20,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { error: "Too many requests, please wait a minute." }
+  });
+
   app.use(helmet());
   app.use(express.json({ limit: "100kb" }));
 
   app.get("/api/health", (_req, res) => {
     res.json({ status: "ok", service: "crisissense" });
+  });
+
+  app.get("/api/places", placesLimiter, (_req, res) => {
+    res.set("Cache-Control", "public, max-age=3600");
+    res.json(getPlacesCatalog());
   });
 
   app.post(

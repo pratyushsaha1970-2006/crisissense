@@ -3,8 +3,10 @@ import {
   initialQueueState,
   queueReducer,
   selectDashboardStats,
+  selectVerifiedMapSummary,
   type TriageMeta
 } from "../client/src/state/queueReducer.js";
+import { DEFAULT_PLACES } from "../client/src/data/places.js";
 import type { TriageResult } from "../server/src/triage/schema.js";
 
 function makeResult(overrides: Partial<TriageResult> = {}): TriageResult {
@@ -258,5 +260,73 @@ describe("queueReducer", () => {
     expect(afterSplit.items[0]?.duplicates).toEqual([]);
     expect(afterSplit.items[1]?.duplicateOf).toBeNull();
     expect(selectDashboardStats(afterSplit).mergedDuplicates).toBe(0);
+  });
+
+  it("enforces map pin rules on unconfirmed, edit with place picker, text-only edit, reject/undoReject, and split", () => {
+    const base = queueReducer(initialQueueState, {
+      type: "loaded",
+      results: [
+        makeResult({
+          id: "m1",
+          place: { key: "haldia", name: "Haldia" },
+          placeVerified: false,
+          duplicates: ["m2"]
+        }),
+        makeResult({
+          id: "m2",
+          duplicateOf: "m1",
+          place: { key: "tamluk", name: "Tamluk" },
+          placeVerified: false
+        })
+      ],
+      meta: META
+    });
+
+    // Unconfirmed card with place has NO map pin
+    expect(selectVerifiedMapSummary(base.items, DEFAULT_PLACES).pins).toHaveLength(0);
+    expect(selectVerifiedMapSummary(base.items, DEFAULT_PLACES).unmappedCount).toBe(1);
+
+    // Edit Haldia -> Tamluk via picker pins Tamluk
+    const editedTamluk = queueReducer(base, {
+      type: "edit",
+      id: "m1",
+      patch: {
+        urgency: "critical",
+        location: "Tamluk",
+        peopleCount: 3,
+        place: { key: "tamluk", name: "Tamluk" }
+      }
+    });
+    expect(editedTamluk.items[0]?.place).toEqual({ key: "tamluk", name: "Tamluk" });
+    expect(editedTamluk.items[0]?.placeVerified).toBe(true);
+    const tamlukPins = selectVerifiedMapSummary(editedTamluk.items, DEFAULT_PLACES).pins;
+    expect(tamlukPins).toHaveLength(1);
+    expect(tamlukPins[0]?.key).toBe("tamluk");
+
+    // Reject removes pin; undoReject restores it
+    const rejected = queueReducer(editedTamluk, { type: "reject", id: "m1" });
+    expect(selectVerifiedMapSummary(rejected.items, DEFAULT_PLACES).pins).toHaveLength(0);
+    const restored = queueReducer(rejected, { type: "undoReject", id: "m1" });
+    expect(selectVerifiedMapSummary(restored.items, DEFAULT_PLACES).pins).toHaveLength(1);
+
+    // Changing location text alone (no picker place) NEVER keeps old place
+    const textOnlyEdit = queueReducer(restored, {
+      type: "edit",
+      id: "m1",
+      patch: {
+        urgency: "high",
+        location: "Tamluk bazar",
+        peopleCount: 3
+      }
+    });
+    expect(textOnlyEdit.items[0]?.place).toBeNull();
+    expect(textOnlyEdit.items[0]?.placeVerified).toBe(false);
+    expect(selectVerifiedMapSummary(textOnlyEdit.items, DEFAULT_PLACES).pins).toHaveLength(0);
+
+    // Split keeps each report's own place intact
+    const splitState = queueReducer(editedTamluk, { type: "split", id: "m1" });
+    expect(splitState.items[0]?.place).toEqual({ key: "tamluk", name: "Tamluk" });
+    expect(splitState.items[1]?.place).toEqual({ key: "tamluk", name: "Tamluk" });
+    expect(splitState.items[1]?.placeVerified).toBe(false);
   });
 });

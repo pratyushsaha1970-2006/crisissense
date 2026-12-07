@@ -11,12 +11,14 @@ export const bn: Record<TranslationKey, string> = {
   "app.server.unreachable": "সার্ভার: সংযোগ নেই",
   "app.server.checking": "সার্ভার: যাচাই চলছে...",
   "app.languageLabel": "Language / भाषा / ভাষা",
+  "app.skipToQueue": "সারিতে যান",
 
   // Navigation tabs
   "nav.tablistLabel": "কমান্ড সেন্টার ভিউ",
   "nav.tab.triage": "ট্রায়াজ",
   "nav.tab.simulate": "রাতের সিমুলেশন",
   "nav.tab.trust": "নির্ভরযোগ্যতা",
+  "nav.tab.map": "মানচিত্র",
 
   // Intake panel
   "intake.heading": "বার্তা ইনটেক",
@@ -145,6 +147,8 @@ export const bn: Record<TranslationKey, string> = {
   "card.evidenceHeading": "প্রমাণ উদ্ধৃতি:",
   "card.none": "কিছুই না",
   "card.edit.urgencyLabel": "জরুরি স্তর",
+  "card.edit.placeLabel": "মানচিত্রের স্থান",
+  "card.edit.placeNone": "তালিকায় নেই (পিন নয়)",
   "card.edit.locationLabel": "স্থান (খালি = অজানা)",
   "card.edit.peopleLabel": "মানুষ (খালি = অজানা)",
   "card.edit.errorLocationLength": "স্থান সর্বোচ্চ ১২০ অক্ষরের হতে হবে।",
@@ -259,5 +263,29 @@ export const bn: Record<TranslationKey, string> = {
   "trust.matrixCaption": "{title} জরুরি স্তরের কনফিউশন ম্যাট্রিক্স (প্রত্যাশিত সারি বনাম অনুমান কলাম)",
   "trust.matrixCorner": "প্রত্যাশিত \\ অনুমান",
   "trust.caveat":
-    "বেঞ্চমার্ক সতর্কতা: উপরের ফলাফল ৪০টি কৃত্রিম নমুনা বার্তার উপর ভিত্তি করে তৈরি এবং বাস্তব দুর্যোগে নির্ভুলতার নিশ্চয়তা দেয় না। ডিসপ্যাচের আগে অপারেটরকে অবশ্যই চিহ্নিত রিপোর্ট যাচাই করতে হবে।"
+    "বেঞ্চমার্ক সতর্কতা: উপরের ফলাফল ৪০টি কৃত্রিম নমুনা বার্তার উপর ভিত্তি করে তৈরি এবং বাস্তব দুর্যোগে নির্ভুলতার নিশ্চয়তা দেয় না। ডিসপ্যাচের আগে অপারেটরকে অবশ্যই চিহ্নিত রিপোর্ট যাচাই করতে হবে।",
+
+  // Map view
+  "map.heading": "যাচাইকৃত ঘটনার মানচিত্র",
+  "map.regionLabel": "পূর্ব মেদিনীপুরে যাচাইকৃত জরুরি ঘটনার মানচিত্র",
+  "map.skipToTable": "মানচিত্র এড়িয়ে যাচাইকৃত স্থানের সারণিতে যান",
+  "map.loading": "মানচিত্র লোড হচ্ছে…",
+  "map.attribution": "© OpenStreetMap contributors",
+  "map.unverifiedSummary":
+    "{count}টি রিপোর্ট মানচিত্রে নেই: অপারেটর যাচাই বাকি অথবা স্থান অজানা।",
+  "map.tableCaption": "যাচাইকৃত স্থানসমূহ",
+  "map.table.place": "স্থান",
+  "map.table.total": "মোট যাচাইকৃত",
+  "map.table.action": "সারি",
+  "map.table.empty":
+    "এখনও কোনো অপারেটর-যাচাইকৃত স্থান নেই। মানচিত্রে পিন করতে একটি রিপোর্ট নিশ্চিত বা সম্পাদনা করুন।",
+  "map.showInQueue": "সারিতে দেখুন",
+  "map.showInQueueAria": "{place}-এর যাচাইকৃত রিপোর্ট সারিতে দেখুন",
+  "map.countChunk.critical": "{count}টি জরুরি সংকট",
+  "map.countChunk.high": "{count}টি উচ্চ",
+  "map.countChunk.medium": "{count}টি মাঝারি",
+  "map.countChunk.low": "{count}টি নিম্ন",
+  "map.verifiedWordSingular": "টি যাচাইকৃত রিপোর্ট",
+  "map.verifiedWordPlural": "টি যাচাইকৃত রিপোর্ট",
+  "map.placeSummary": "{place}: {chunks} ({total} {reportWord})"
 };

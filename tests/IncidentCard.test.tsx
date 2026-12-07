@@ -369,4 +369,48 @@ describe("IncidentCard", () => {
       screen.getByText("Possibly related to w2-m1, not merged: different people count")
     ).toBeTruthy();
   });
+
+  it("lets operator pick a verified Map place or clear to Not on the list (no pin) when editing", async () => {
+    const user = userEvent.setup();
+    const onEdit = vi.fn();
+    const item = makeItem({
+      place: { key: "haldia", name: "Haldia" },
+      placeVerified: false,
+      report: { ...makeItem().report, location: "Haldia dock", peopleCount: 2 }
+    });
+
+    render(
+      <IncidentCard
+        item={item}
+        onConfirm={vi.fn()}
+        onEdit={onEdit}
+        onReject={vi.fn()}
+        onUndoReject={vi.fn()}
+      />
+    );
+
+    await user.click(screen.getByRole("button", { name: "Edit report m2" }));
+    const placeSelect = screen.getByLabelText("Map place") as HTMLSelectElement;
+    expect(placeSelect.value).toBe("haldia");
+
+    await user.selectOptions(placeSelect, "tamluk");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(onEdit).toHaveBeenLastCalledWith("m2", {
+      urgency: "critical",
+      location: "Haldia dock",
+      peopleCount: 2,
+      place: { key: "tamluk", name: "Tamluk" }
+    });
+
+    await user.click(screen.getByRole("button", { name: "Edit report m2" }));
+    const placeSelect2 = screen.getByLabelText("Map place") as HTMLSelectElement;
+    await user.selectOptions(placeSelect2, "");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(onEdit).toHaveBeenLastCalledWith("m2", {
+      urgency: "critical",
+      location: "Haldia dock",
+      peopleCount: 2,
+      place: null
+    });
+  });
 });

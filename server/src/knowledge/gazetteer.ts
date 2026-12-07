@@ -68,11 +68,17 @@ function resolveKnowledgePath(filename: string): string {
   return path.join(__dirname, filename);
 }
 
-let cachedCompiledAliases: CompiledAlias[] | null = null;
+export interface PlacesCatalog {
+  version: string;
+  places: PlaceMatch[];
+}
 
-function getCompiledAliases(): readonly CompiledAlias[] {
-  if (cachedCompiledAliases !== null) {
-    return cachedCompiledAliases;
+let cachedCompiledAliases: CompiledAlias[] | null = null;
+let cachedCatalog: PlacesCatalog | null = null;
+
+function loadGazetteerData(): { aliases: readonly CompiledAlias[]; catalog: PlacesCatalog } {
+  if (cachedCompiledAliases !== null && cachedCatalog !== null) {
+    return { aliases: cachedCompiledAliases, catalog: cachedCatalog };
   }
 
   const filePath = resolveKnowledgePath("gazetteer.v1.json");
@@ -103,7 +109,24 @@ function getCompiledAliases(): readonly CompiledAlias[] {
   });
 
   cachedCompiledAliases = aliases;
-  return cachedCompiledAliases;
+  cachedCatalog = {
+    version: validated.version,
+    places: validated.places.map((p) => ({
+      key: p.key,
+      name: p.name,
+      lat: p.lat,
+      lng: p.lng
+    }))
+  };
+  return { aliases: cachedCompiledAliases, catalog: cachedCatalog };
+}
+
+function getCompiledAliases(): readonly CompiledAlias[] {
+  return loadGazetteerData().aliases;
+}
+
+export function getPlacesCatalog(): PlacesCatalog {
+  return loadGazetteerData().catalog;
 }
 
 export function matchPlace(locationText: string | null): PlaceMatch | null {

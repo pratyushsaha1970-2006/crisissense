@@ -51,10 +51,16 @@ export interface QueueState {
   announcement: string;
 }
 
+export interface EditPlaceRef {
+  key: string;
+  name: string;
+}
+
 export interface EditPatch {
   urgency: ExtractedReport["urgency"];
   location: string | null;
   peopleCount: number | null;
+  place?: EditPlaceRef | null;
 }
 
 export type QueueAction =
@@ -258,7 +264,7 @@ export function queueReducer(state: QueueState, action: QueueAction): QueueState
         found = true;
         return {
           ...item,
-          placeVerified: item.place !== null ? true : item.placeVerified,
+          placeVerified: item.place !== null,
           operatorStatus: "Confirmed by operator" as const,
           previousStatus: undefined
         };
@@ -280,6 +286,9 @@ export function queueReducer(state: QueueState, action: QueueAction): QueueState
           return item;
         }
         found = true;
+        const nextPlace = action.patch.place
+          ? { key: action.patch.place.key, name: action.patch.place.name }
+          : null;
         return {
           ...item,
           report: {
@@ -293,8 +302,8 @@ export function queueReducer(state: QueueState, action: QueueAction): QueueState
               ? item.priorityScore
               : DEFAULT_SCORE_BY_URGENCY[action.patch.urgency],
           responseTarget: RESPONSE_TARGETS[action.patch.urgency],
-          place: action.patch.location === null ? null : item.place,
-          placeVerified: action.patch.location !== null,
+          place: nextPlace,
+          placeVerified: nextPlace !== null,
           operatorStatus: "Edited by operator" as const,
           previousStatus: undefined,
           needsVerification: false,
@@ -493,4 +502,121 @@ export function selectDashboardStats(state: QueueState): DashboardStats {
       mode: state.meta?.mode ?? null
     }
   };
+}
+
+export interface PlaceCoordinateOption {
+  key: string;
+  name: string;
+  lat: number;
+  lng: number;
+}
+
+export interface VerifiedPlacePin {
+  key: string;
+  name: string;
+  lat: number;
+  lng: number;
+  counts: Record<ExtractedReport["urgency"], number>;
+  total: number;
+  highestUrgency: ExtractedReport["urgency"];
+  firstItemId: string;
+}
+
+export interface VerifiedMapSummary {
+  pins: VerifiedPlacePin[];
+  unmappedCount: number;
+}
+
+const URGENCY_RANK: Readonly<Record<ExtractedReport["urgency"], number>> = {
+  critical: 0,
+  high: 1,
+  medium: 2,
+  low: 3
+};
+
+/**
+ * Aggregates map pins strictly from active, primary, operator-verified cards with a known
+ * gazetteer coordinate. Rejects, merged duplicates, and unverified/unknown cards never pin.
+ */
+export function selectVerifiedMapSummary(
+  items: readonly QueueItem[],
+  placesCatalog: readonly PlaceCoordinateOption[]
+): VerifiedMapSummary {
+  const catalogByKey = new Map<string, PlaceCoordinateOption>();
+  for (const place of placesCatalog) {
+    catalogByKey.set(place.key, place);
+  }
+
+  const grouped = new Map<
+    string,
+    {
+      pin: VerifiedPlacePin;
+      bestScore: number;
+    }
+  >();
+  let unmappedCount = 0;
+
+  for (const item of items) {
+    if (item.operatorStatus === "Rejected" || item.duplicateOf !== null) {
+      continue;
+    }
+
+    const coord = item.placeVerified && item.place ? catalogByKey.get(item.place.key) : undefined;
+    if (!item.placeVerified || !item.place || !coord) {
+      unmappedCount += 1;
+      continue;
+    }
+
+    const urgency = item.report.urgency;
+    const rank = URGENCY_RANK[urgency];
+    const existing = grouped.get(coord.key);
+
+    if (!existing) {
+      grouped.set(coord.key, {
+        pin: {
+          key: coord.key,
+          name: coord.name,
+          lat: coord.lat,
+          lng: coord.lng,
+          counts: {
+            critical: urgency === "critical" ? 1 : 0,
+            high: urgency === "high" ? 1 : 0,
+            medium: urgency === "medium" ? 1 : 0,
+            low: urgency === "low" ? 1 : 0
+          },
+          total: 1,
+          highestUrgency: urgency,
+          firstItemId: item.id
+        },
+        bestScore: item.priorityScore
+      });
+    } else {
+      existing.pin.counts[urgency] += 1;
+      existing.pin.total += 1;
+      const currentBestRank = URGENCY_RANK[existing.pin.highestUrgency];
+      if (rank < currentBestRank) {
+        existing.pin.highestUrgency = urgency;
+        existing.pin.firstItemId = item.id;
+        existing.bestScore = item.priorityScore;
+      } else if (rank === currentBestRank && item.priorityScore > existing.bestScore) {
+        existing.pin.firstItemId = item.id;
+        existing.bestScore = item.priorityScore;
+      }
+    }
+  }
+
+  const pins = Array.from(grouped.values())
+    .map((entry) => entry.pin)
+    .sort((a, b) => {
+      const rankDiff = URGENCY_RANK[a.highestUrgency] - URGENCY_RANK[b.highestUrgency];
+      if (rankDiff !== 0) {
+        return rankDiff;
+      }
+      if (b.total !== a.total) {
+        return b.total - a.total;
+      }
+      return a.name.localeCompare(b.name);
+    });
+
+  return { pins, unmappedCount };
 }

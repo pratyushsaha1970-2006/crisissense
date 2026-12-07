@@ -29,6 +29,7 @@ describe("App navigation tabs", () => {
     const triageTab = screen.getByRole("tab", { name: "Triage" });
     const simTab = screen.getByRole("tab", { name: "Simulate Night" });
     const trustTab = screen.getByRole("tab", { name: "Trust" });
+    const mapTab = screen.getByRole("tab", { name: "Map" });
     const tablist = screen.getByRole("tablist");
 
     expect(triageTab.getAttribute("aria-selected")).toBe("true");
@@ -43,10 +44,14 @@ describe("App navigation tabs", () => {
     ).toBeTruthy();
     expect(screen.getByLabelText("Live queue summary")).toBeTruthy();
 
-    // End -> Trust
-    fireEvent.keyDown(tablist, { key: "End" });
+    // Right arrow -> Trust
+    fireEvent.keyDown(tablist, { key: "ArrowRight" });
     expect(trustTab.getAttribute("aria-selected")).toBe("true");
     expect(screen.getByRole("heading", { name: "AI pipeline" })).toBeTruthy();
+
+    // End -> Map
+    fireEvent.keyDown(tablist, { key: "End" });
+    expect(mapTab.getAttribute("aria-selected")).toBe("true");
 
     // Home -> Triage
     fireEvent.keyDown(tablist, { key: "Home" });

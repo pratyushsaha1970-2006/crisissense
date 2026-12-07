@@ -229,15 +229,13 @@ function EvaluationColumn({
             {METRICS.map((metric) => (
               <div
                 key={metric.key}
-                className="py-2.5 flex items-start justify-between gap-4"
+                className="py-2.5 grid grid-cols-[1fr_auto] gap-x-4 gap-y-0.5 items-baseline"
               >
-                <div>
-                  <dt className="text-sm font-medium text-slate-100">{t(metric.labelKey)}</dt>
-                  <dd className="text-xs text-slate-300 mt-0.5">{t(metric.explanationKey)}</dd>
-                </div>
-                <dd className="text-sm sm:text-base font-bold text-sky-200 tabular-nums shrink-0">
+                <dt className="text-sm font-medium text-slate-100">{t(metric.labelKey)}</dt>
+                <dd className="text-sm sm:text-base font-bold text-sky-200 tabular-nums shrink-0 text-right">
                   {metric.format(entry, t)}
                 </dd>
+                <dd className="col-span-2 text-xs text-slate-300">{t(metric.explanationKey)}</dd>
               </div>
             ))}
           </dl>

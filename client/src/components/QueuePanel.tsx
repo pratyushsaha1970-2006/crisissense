@@ -1,4 +1,5 @@
 import type { ExtractedReport } from "../../../server/src/triage/schema.js";
+import { DEFAULT_PLACES, type PlaceOption } from "../data/places.js";
 import { useT, type TranslationKey } from "../i18n/i18n.js";
 import type { EditPatch, QueueItem, TriageMeta } from "../state/queueReducer.js";
 import { IncidentCard } from "./IncidentCard.js";
@@ -15,6 +16,7 @@ const SECTIONS: readonly { key: UrgencyLevel; labelKey: TranslationKey }[] = [
 export interface QueuePanelProps {
   items: readonly QueueItem[];
   meta: TriageMeta | null;
+  places?: readonly Pick<PlaceOption, "key" | "name">[];
   onConfirm: (id: string) => void;
   onEdit: (id: string, patch: EditPatch) => void;
   onReject: (id: string) => void;
@@ -121,6 +123,7 @@ function StatusBadge({ meta }: { meta: TriageMeta | null }) {
 export function QueuePanel({
   items,
   meta,
+  places = DEFAULT_PLACES,
   onConfirm,
   onEdit,
   onReject,
@@ -223,6 +226,7 @@ export function QueuePanel({
                       <IncidentCard
                         key={item.id}
                         item={item}
+                        places={places}
                         mergedReports={mergedByPrimary.get(item.id) ?? []}
                         onConfirm={onConfirm}
                         onEdit={onEdit}
@@ -253,6 +257,7 @@ export function QueuePanel({
                   <IncidentCard
                     key={item.id}
                     item={item}
+                    places={places}
                     onConfirm={onConfirm}
                     onEdit={onEdit}
                     onReject={onReject}

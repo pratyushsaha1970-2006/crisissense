@@ -1,5 +1,6 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import type { ExtractedReport, TraceEntry, VulnerableGroup } from "../../../server/src/triage/schema.js";
+import { DEFAULT_PLACES, type PlaceOption } from "../data/places.js";
 import type { EditPatch, QueueItem } from "../state/queueReducer.js";
 import { useT, type TranslationKey } from "../i18n/i18n.js";
 
@@ -137,6 +138,7 @@ function UrgencyIcon({ type }: { type: "alert" | "warning" | "clock" | "info" })
 export interface IncidentCardProps {
   item: QueueItem;
   mergedReports?: readonly QueueItem[];
+  places?: readonly Pick<PlaceOption, "key" | "name">[];
   onConfirm: (id: string) => void;
   onEdit: (id: string, patch: EditPatch) => void;
   onReject: (id: string) => void;
@@ -149,6 +151,7 @@ export interface IncidentCardProps {
 export function IncidentCard({
   item,
   mergedReports = [],
+  places = DEFAULT_PLACES,
   onConfirm,
   onEdit,
   onReject,
@@ -161,12 +164,16 @@ export function IncidentCard({
   const [isEditing, setIsEditing] = useState(false);
   const [urgencyDraft, setUrgencyDraft] = useState<UrgencyLevel>(item.report.urgency);
   const [locationDraft, setLocationDraft] = useState(item.report.location ?? "");
+  const [placeKeyDraft, setPlaceKeyDraft] = useState(item.place?.key ?? "");
   const [peopleDraft, setPeopleDraft] = useState(
     item.report.peopleCount !== null ? String(item.report.peopleCount) : ""
   );
   const [editError, setEditError] = useState<string | null>(null);
+  const editButtonRef = useRef<HTMLButtonElement | null>(null);
+  const editUrgencyRef = useRef<HTMLSelectElement | null>(null);
 
   const headingId = `incident-heading-${item.id}`;
+  const cardDomId = `incident-card-${item.id}`;
   const urgencyBadge = URGENCY_BADGE_STYLES[item.report.urgency];
   const confidencePercent = Math.round(item.report.confidence * 100);
   const isRejected = item.operatorStatus === "Rejected";
@@ -174,12 +181,40 @@ export function IncidentCard({
     .map((quote) => quote.trim())
     .filter((quote) => quote.length > 0);
 
+  const [pendingFocusEditButton, setPendingFocusEditButton] = useState(false);
+
+  useEffect(() => {
+    if (isEditing) {
+      editUrgencyRef.current?.focus();
+    } else if (pendingFocusEditButton) {
+      setPendingFocusEditButton(false);
+      editButtonRef.current?.focus();
+    }
+  }, [isEditing, pendingFocusEditButton]);
+
   function openEditForm() {
     setUrgencyDraft(item.report.urgency);
     setLocationDraft(item.report.location ?? "");
+    setPlaceKeyDraft(item.place?.key ?? "");
     setPeopleDraft(item.report.peopleCount !== null ? String(item.report.peopleCount) : "");
     setEditError(null);
     setIsEditing(true);
+  }
+
+  function closeEditForm(restoreFocus = false) {
+    setIsEditing(false);
+    setEditError(null);
+    if (restoreFocus) {
+      setPendingFocusEditButton(true);
+    }
+  }
+
+  function handleEditFormKeyDown(event: KeyboardEvent<HTMLFormElement>) {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      closeEditForm(true);
+    }
   }
 
   function handleEditSubmit(event: FormEvent<HTMLFormElement>) {
@@ -207,18 +242,31 @@ export function IncidentCard({
       parsedPeople = num;
     }
 
-    onEdit(item.id, {
+    const chosenPlace = placeKeyDraft
+      ? places.find((candidate) => candidate.key === placeKeyDraft)
+      : undefined;
+
+    const patch: EditPatch = {
       urgency: urgencyDraft,
       location: trimmedLocation === "" ? null : trimmedLocation,
       peopleCount: parsedPeople
-    });
+    };
+    if (chosenPlace) {
+      patch.place = { key: chosenPlace.key, name: chosenPlace.name };
+    } else if (item.place !== null) {
+      patch.place = null;
+    }
+
+    onEdit(item.id, patch);
     setIsEditing(false);
   }
 
   return (
     <article
+      id={cardDomId}
+      tabIndex={-1}
       aria-labelledby={headingId}
-      className="rounded-xl border border-slate-800 bg-slate-900 p-4 space-y-3"
+      className="rounded-xl border border-slate-800 bg-slate-900 p-4 space-y-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
@@ -458,10 +506,11 @@ export function IncidentCard({
       {isEditing && (
         <form
           onSubmit={handleEditSubmit}
+          onKeyDown={handleEditFormKeyDown}
           noValidate
           className="rounded-lg border border-sky-500/50 bg-slate-950 p-3 space-y-3"
         >
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label
                 htmlFor={`edit-urgency-${item.id}`}
@@ -470,6 +519,7 @@ export function IncidentCard({
                 {t("card.edit.urgencyLabel")}
               </label>
               <select
+                ref={editUrgencyRef}
                 id={`edit-urgency-${item.id}`}
                 value={urgencyDraft}
                 onChange={(e) => setUrgencyDraft(e.target.value as UrgencyLevel)}
@@ -478,6 +528,28 @@ export function IncidentCard({
                 {URGENCY_OPTIONS.map((level) => (
                   <option key={level} value={level}>
                     {t(`urgency.${level}` as TranslationKey)}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label
+                htmlFor={`edit-place-${item.id}`}
+                className="block text-xs font-medium text-slate-200 mb-1"
+              >
+                {t("card.edit.placeLabel")}
+              </label>
+              <select
+                id={`edit-place-${item.id}`}
+                value={placeKeyDraft}
+                onChange={(e) => setPlaceKeyDraft(e.target.value)}
+                className="min-h-11 w-full rounded-md border border-slate-700 bg-slate-900 px-2.5 text-sm text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"
+              >
+                <option value="">{t("card.edit.placeNone")}</option>
+                {places.map((p) => (
+                  <option key={p.key} value={p.key}>
+                    {p.name}
                   </option>
                 ))}
               </select>
@@ -533,10 +605,7 @@ export function IncidentCard({
             </button>
             <button
               type="button"
-              onClick={() => {
-                setIsEditing(false);
-                setEditError(null);
-              }}
+              onClick={() => closeEditForm(true)}
               className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-md border border-slate-600 bg-slate-800 px-4 py-2 text-sm font-medium leading-snug text-slate-100 hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"
             >
               {t("card.edit.cancel")}
@@ -557,6 +626,7 @@ export function IncidentCard({
               {t("card.confirm")}
             </button>
             <button
+              ref={editButtonRef}
               type="button"
               aria-label={t("card.editAria", { id: item.id })}
               onClick={openEditForm}

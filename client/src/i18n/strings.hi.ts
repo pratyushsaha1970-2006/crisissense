@@ -11,12 +11,14 @@ export const hi: Record<TranslationKey, string> = {
   "app.server.unreachable": "सर्वर: संपर्क नहीं",
   "app.server.checking": "सर्वर: जाँच हो रही है...",
   "app.languageLabel": "Language / भाषा / ভাষা",
+  "app.skipToQueue": "कतार पर जाएँ",
 
   // Navigation tabs
   "nav.tablistLabel": "कमांड सेंटर दृश्य",
   "nav.tab.triage": "ट्राइएज",
   "nav.tab.simulate": "नाइट सिमुलेशन",
   "nav.tab.trust": "विश्वसनीयता",
+  "nav.tab.map": "मानचित्र",
 
   // Intake panel
   "intake.heading": "संदेश इनटेक",
@@ -145,6 +147,8 @@ export const hi: Record<TranslationKey, string> = {
   "card.evidenceHeading": "साक्ष्य उद्धरण:",
   "card.none": "कोई नहीं",
   "card.edit.urgencyLabel": "तात्कालिकता",
+  "card.edit.placeLabel": "मानचित्र स्थान",
+  "card.edit.placeNone": "सूची में नहीं (पिन नहीं)",
   "card.edit.locationLabel": "स्थान (खाली = अज्ञात)",
   "card.edit.peopleLabel": "लोग (खाली = अज्ञात)",
   "card.edit.errorLocationLength": "स्थान अधिकतम 120 अक्षरों का होना चाहिए।",
@@ -259,5 +263,29 @@ export const hi: Record<TranslationKey, string> = {
   "trust.matrixCaption": "{title} तात्कालिकता कन्फ्यूजन मैट्रिक्स (अपेक्षित पंक्तियाँ बनाम अनुमानित कॉलम)",
   "trust.matrixCorner": "अपेक्षित \\ अनुमानित",
   "trust.caveat":
-    "बेंचमार्क चेतावनी: ऊपर दिए गए आँकड़े 40-संदेशों के सिंथेटिक सेट पर आधारित हैं और वास्तविक आपदा में प्रदर्शन की गारंटी नहीं देते। डिस्पैच से पहले ऑपरेटर को चिह्नित रिपोर्ट सत्यापित करनी होगी।"
+    "बेंचमार्क चेतावनी: ऊपर दिए गए आँकड़े 40-संदेशों के सिंथेटिक सेट पर आधारित हैं और वास्तविक आपदा में प्रदर्शन की गारंटी नहीं देते। डिस्पैच से पहले ऑपरेटर को चिह्नित रिपोर्ट सत्यापित करनी होगी।",
+
+  // Map view
+  "map.heading": "सत्यापित घटना मानचित्र",
+  "map.regionLabel": "पूर्व मेदिनीपुर में सत्यापित आपातकालीन घटनाओं का मानचित्र",
+  "map.skipToTable": "मानचित्र छोड़कर सत्यापित स्थानों की तालिका पर जाएँ",
+  "map.loading": "मानचित्र लोड हो रहा है…",
+  "map.attribution": "© OpenStreetMap contributors",
+  "map.unverifiedSummary":
+    "{count} रिपोर्ट मानचित्र पर नहीं हैं: ऑपरेटर सत्यापन बाकी है या स्थान अज्ञात है।",
+  "map.tableCaption": "सत्यापित स्थान",
+  "map.table.place": "स्थान",
+  "map.table.total": "कुल सत्यापित",
+  "map.table.action": "कतार",
+  "map.table.empty":
+    "अभी कोई ऑपरेटर-सत्यापित स्थान नहीं है। मानचित्र पर दिखाने के लिए रिपोर्ट की पुष्टि या संपादन करें।",
+  "map.showInQueue": "कतार में देखें",
+  "map.showInQueueAria": "{place} के लिए सत्यापित रिपोर्ट कतार में देखें",
+  "map.countChunk.critical": "{count} अति गंभीर",
+  "map.countChunk.high": "{count} उच्च",
+  "map.countChunk.medium": "{count} मध्यम",
+  "map.countChunk.low": "{count} निम्न",
+  "map.verifiedWordSingular": "सत्यापित रिपोर्ट",
+  "map.verifiedWordPlural": "सत्यापित रिपोर्ट",
+  "map.placeSummary": "{place}: {chunks} ({total} {reportWord})"
 };

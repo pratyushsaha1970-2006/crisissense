@@ -215,7 +215,7 @@ export function SimulateNightPanel({
             type="button"
             disabled={state.status === "playing" || state.status === "done"}
             onClick={() => dispatch({ type: "play" })}
-            className="min-h-[44px] rounded-lg bg-sky-500 px-4 py-2 text-sm font-semibold leading-snug text-slate-950 hover:bg-sky-400 disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-sky-300 motion-reduce:transition-none"
+            className="min-h-[44px] rounded-lg bg-sky-500 px-4 py-2 text-sm font-semibold leading-snug text-slate-950 hover:bg-sky-400 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300 motion-reduce:transition-none"
           >
             {t("simulate.play")}
           </button>
@@ -224,7 +224,7 @@ export function SimulateNightPanel({
             type="button"
             disabled={state.status !== "playing"}
             onClick={() => dispatch({ type: "pause" })}
-            className="min-h-[44px] rounded-lg border border-slate-600 bg-slate-800 px-4 py-2 text-sm font-semibold leading-snug text-slate-100 hover:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-sky-300 motion-reduce:transition-none"
+            className="min-h-[44px] rounded-lg border border-slate-600 bg-slate-800 px-4 py-2 text-sm font-semibold leading-snug text-slate-100 hover:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300 motion-reduce:transition-none"
           >
             {t("simulate.pause")}
           </button>
@@ -233,7 +233,7 @@ export function SimulateNightPanel({
             type="button"
             disabled={state.status === "idle" && state.simMinute === 0 && state.log.length === 0}
             onClick={handleReset}
-            className="min-h-[44px] rounded-lg border border-slate-600 bg-slate-800 px-4 py-2 text-sm font-semibold leading-snug text-slate-100 hover:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-sky-300 motion-reduce:transition-none"
+            className="min-h-[44px] rounded-lg border border-slate-600 bg-slate-800 px-4 py-2 text-sm font-semibold leading-snug text-slate-100 hover:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300 motion-reduce:transition-none"
           >
             {t("simulate.reset")}
           </button>
@@ -253,7 +253,7 @@ export function SimulateNightPanel({
                   role="radio"
                   aria-checked={checked}
                   onClick={() => dispatch({ type: "setSpeed", speed: speedOption })}
-                  className={`min-h-[44px] min-w-[52px] rounded-lg border px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-sky-300 motion-reduce:transition-none ${
+                  className={`min-h-[44px] min-w-[52px] rounded-lg border px-3 py-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300 motion-reduce:transition-none ${
                     checked
                       ? "border-sky-400 bg-sky-500/20 text-sky-100"
                       : "border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700"

@@ -9,12 +9,14 @@ export const en = {
   "app.server.unreachable": "Server: unreachable",
   "app.server.checking": "Server: checking...",
   "app.languageLabel": "Language / भाषा / ভাষা",
+  "app.skipToQueue": "Skip to queue",
 
   // Navigation tabs
   "nav.tablistLabel": "Command center views",
   "nav.tab.triage": "Triage",
   "nav.tab.simulate": "Simulate Night",
   "nav.tab.trust": "Trust",
+  "nav.tab.map": "Map",
 
   // Intake panel
   "intake.heading": "Message Intake",
@@ -143,6 +145,8 @@ export const en = {
   "card.evidenceHeading": "Evidence quotes:",
   "card.none": "None",
   "card.edit.urgencyLabel": "Urgency",
+  "card.edit.placeLabel": "Map place",
+  "card.edit.placeNone": "Not on the list (no pin)",
   "card.edit.locationLabel": "Location (empty = Unknown)",
   "card.edit.peopleLabel": "People (empty = Unknown)",
   "card.edit.errorLocationLength": "Location must be 120 characters or fewer.",
@@ -256,7 +260,31 @@ export const en = {
   "trust.matrixCaption": "{title} urgency confusion matrix (expected rows vs predicted columns)",
   "trust.matrixCorner": "Expected \\ Predicted",
   "trust.caveat":
-    "Benchmark caveat: figures above reflect a synthetic 40-message labelled evaluation set and do not guarantee field performance during a real disaster. Operators must verify flagged and high-severity reports before dispatch."
+    "Benchmark caveat: figures above reflect a synthetic 40-message labelled evaluation set and do not guarantee field performance during a real disaster. Operators must verify flagged and high-severity reports before dispatch.",
+
+  // Map view
+  "map.heading": "Verified incident map",
+  "map.regionLabel": "Verified emergency incidents map in Purba Medinipur",
+  "map.skipToTable": "Skip map to verified places table",
+  "map.loading": "Loading map…",
+  "map.attribution": "© OpenStreetMap contributors",
+  "map.unverifiedSummary":
+    "{count} reports are not on the map: waiting for operator verification or place unknown.",
+  "map.tableCaption": "Verified places",
+  "map.table.place": "Place",
+  "map.table.total": "Verified total",
+  "map.table.action": "Queue",
+  "map.table.empty":
+    "No operator-verified locations yet. Confirm or edit a report to place it on the map.",
+  "map.showInQueue": "Show in queue",
+  "map.showInQueueAria": "Show verified reports for {place} in queue",
+  "map.countChunk.critical": "{count} critical",
+  "map.countChunk.high": "{count} high",
+  "map.countChunk.medium": "{count} medium",
+  "map.countChunk.low": "{count} low",
+  "map.verifiedWordSingular": "verified report",
+  "map.verifiedWordPlural": "verified reports",
+  "map.placeSummary": "{place}: {chunks} ({total} {reportWord})"
 } as const;
 
 export type TranslationKey = keyof typeof en;
