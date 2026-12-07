@@ -1,19 +1,15 @@
 import type { ExtractedReport } from "../../../server/src/triage/schema.js";
-import {
-  formatStatusBadgeText,
-  type EditPatch,
-  type QueueItem,
-  type TriageMeta
-} from "../state/queueReducer.js";
+import { useT, type TranslationKey } from "../i18n/i18n.js";
+import type { EditPatch, QueueItem, TriageMeta } from "../state/queueReducer.js";
 import { IncidentCard } from "./IncidentCard.js";
 
 type UrgencyLevel = ExtractedReport["urgency"];
 
-const SECTIONS: readonly { key: UrgencyLevel; label: string }[] = [
-  { key: "critical", label: "Critical" },
-  { key: "high", label: "High" },
-  { key: "medium", label: "Medium" },
-  { key: "low", label: "Low" }
+const SECTIONS: readonly { key: UrgencyLevel; labelKey: TranslationKey }[] = [
+  { key: "critical", labelKey: "urgency.critical" },
+  { key: "high", labelKey: "urgency.high" },
+  { key: "medium", labelKey: "urgency.medium" },
+  { key: "low", labelKey: "urgency.low" }
 ];
 
 export interface QueuePanelProps {
@@ -42,6 +38,8 @@ function sortSectionItems(items: readonly QueueItem[]): QueueItem[] {
 }
 
 function StatusBadge({ meta }: { meta: TriageMeta | null }) {
+  const { t } = useT();
+
   if (!meta) {
     return (
       <p className="inline-flex items-center gap-2 rounded-md border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs sm:text-sm text-slate-200">
@@ -52,12 +50,29 @@ function StatusBadge({ meta }: { meta: TriageMeta | null }) {
             clipRule="evenodd"
           />
         </svg>
-        <span>No triage run yet</span>
+        <span>{t("queue.noRunYet")}</span>
       </p>
     );
   }
 
-  const text = formatStatusBadgeText(meta);
+  let text: string;
+  if (!meta.aiConfigured) {
+    text = t("queue.status.aiNotConfigured");
+  } else if (meta.mode === "ai") {
+    text = t("queue.status.aiLive", {
+      models: meta.modelsUsed.join(", "),
+      version: meta.promptVersion
+    });
+  } else if (meta.mode === "partial") {
+    text = t("queue.status.partial", {
+      ai: meta.aiResults,
+      total: meta.aiResults + meta.fallbackResults
+    });
+  } else if (meta.skipReason) {
+    text = t("queue.status.backupReason", { reason: meta.skipReason });
+  } else {
+    text = t("queue.status.backupDefault");
+  }
 
   if (!meta.aiConfigured) {
     return (
@@ -115,6 +130,8 @@ export function QueuePanel({
   retryingId = null,
   emptyMessage
 }: QueuePanelProps) {
+  const { t } = useT();
+
   const activeItems = items.filter(
     (item) => item.operatorStatus !== "Rejected" && item.duplicateOf === null
   );
@@ -144,23 +161,23 @@ export function QueuePanel({
   }
 
   return (
-    <section aria-label="Triage queue" className="space-y-5">
+    <section aria-label={t("queue.ariaLabel")} className="space-y-5">
       <div className="rounded-xl border border-slate-800 bg-slate-900 p-4 space-y-3">
         <div className="flex flex-wrap gap-2 text-xs sm:text-sm font-medium">
           <span className="rounded-md border border-red-400/60 bg-red-950/70 px-2.5 py-1 text-red-100">
-            Critical: {countsByUrgency.critical}
+            {t("queue.count.critical", { count: countsByUrgency.critical })}
           </span>
           <span className="rounded-md border border-orange-400/60 bg-orange-950/70 px-2.5 py-1 text-orange-100">
-            High: {countsByUrgency.high}
+            {t("queue.count.high", { count: countsByUrgency.high })}
           </span>
           <span className="rounded-md border border-yellow-400/60 bg-yellow-950/70 px-2.5 py-1 text-yellow-100">
-            Medium: {countsByUrgency.medium}
+            {t("queue.count.medium", { count: countsByUrgency.medium })}
           </span>
           <span className="rounded-md border border-slate-600 bg-slate-800 px-2.5 py-1 text-slate-100">
-            Low: {countsByUrgency.low}
+            {t("queue.count.low", { count: countsByUrgency.low })}
           </span>
           <span className="rounded-md border border-amber-400/60 bg-amber-950/70 px-2.5 py-1 text-amber-100">
-            Needs verification: {needsVerificationCount}
+            {t("queue.count.needsVerification", { count: needsVerificationCount })}
           </span>
         </div>
 
@@ -168,9 +185,14 @@ export function QueuePanel({
           <StatusBadge meta={meta} />
           {meta?.deduperStats && (
             <span className="inline-flex items-center rounded-md border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs sm:text-sm text-slate-200">
-              {meta.deduperStats.pairsChecked}{" "}
-              {meta.deduperStats.pairsChecked === 1 ? "pair" : "pairs"} checked,{" "}
-              {meta.deduperStats.merged} merged
+              {t("queue.pairsSummary", {
+                checked: meta.deduperStats.pairsChecked,
+                pairWord:
+                  meta.deduperStats.pairsChecked === 1
+                    ? t("queue.pairWordSingular")
+                    : t("queue.pairWordPlural"),
+                merged: meta.deduperStats.merged
+              })}
             </span>
           )}
         </div>
@@ -178,11 +200,12 @@ export function QueuePanel({
 
       {items.length === 0 ? (
         <div className="rounded-xl border border-dashed border-slate-800 bg-slate-900/50 p-6 text-center text-sm text-slate-300">
-          {emptyMessage ?? "Submit incoming messages on the left to inspect prioritized triage cards."}
+          {emptyMessage ?? t("queue.emptyDefault")}
         </div>
       ) : (
         <div className="space-y-6">
-          {SECTIONS.map(({ key, label }) => {
+          {SECTIONS.map(({ key, labelKey }) => {
+            const label = t(labelKey);
             const sectionItems = sortSectionItems(
               activeItems.filter((item) => item.report.urgency === key)
             );
@@ -192,7 +215,7 @@ export function QueuePanel({
                   id={`section-heading-${key}`}
                   className="text-base sm:text-lg font-bold text-white border-b border-slate-800 pb-1.5"
                 >
-                  {label} ({sectionItems.length})
+                  {t("queue.sectionHeading", { label, count: sectionItems.length })}
                 </h2>
                 {sectionItems.length > 0 ? (
                   <div className="space-y-3">
@@ -212,7 +235,9 @@ export function QueuePanel({
                     ))}
                   </div>
                 ) : (
-                  <p className="text-sm text-slate-400">No {label.toLowerCase()} reports.</p>
+                  <p className="text-sm text-slate-400">
+                    {t("queue.noSectionReports", { label: label.toLowerCase() })}
+                  </p>
                 )}
               </section>
             );
@@ -220,7 +245,7 @@ export function QueuePanel({
 
           <details className="rounded-xl border border-slate-800 bg-slate-900 p-4">
             <summary className="cursor-pointer text-sm font-semibold text-slate-200 py-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">
-              Rejected ({rejectedItems.length})
+              {t("queue.rejectedSummary", { count: rejectedItems.length })}
             </summary>
             <div className="mt-3 space-y-3">
               {rejectedItems.length > 0 ? (
@@ -237,7 +262,7 @@ export function QueuePanel({
                   />
                 ))
               ) : (
-                <p className="text-sm text-slate-400">No rejected reports.</p>
+                <p className="text-sm text-slate-400">{t("queue.noRejectedReports")}</p>
               )}
             </div>
           </details>

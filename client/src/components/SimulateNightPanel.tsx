@@ -1,13 +1,32 @@
 import { useEffect, useReducer, useRef } from "react";
 import type { KnownIncident, TriageResult } from "../../../server/src/triage/schema.js";
 import { NIGHT_SHIFT, formatSimTime, type NightShiftWave } from "../data/nightShift.js";
+import { useT, type TranslationKey } from "../i18n/i18n.js";
 import type { QueueItem, TriageMeta } from "../state/queueReducer.js";
 import {
   INITIAL_SIM_STATE,
   getDueWave,
   simReducer,
+  type SimLogEntry,
   type SimSpeed
 } from "../state/simReducer.js";
+
+function formatSimLogEntry(
+  entry: SimLogEntry,
+  t: (key: TranslationKey, vars?: Record<string, string | number>) => string
+): string {
+  if (!entry.key) {
+    return entry.text;
+  }
+  if (entry.key === "simulate.log.waveDoneOk" && entry.vars?.mode) {
+    const modeKey = `simulate.mode.${String(entry.vars.mode)}` as TranslationKey;
+    return t(entry.key, {
+      n: entry.vars.n ?? "",
+      mode: t(modeKey)
+    });
+  }
+  return t(entry.key, entry.vars);
+}
 
 const TICK_INTERVAL_MS = 250;
 const RETRY_DELAY_MS = 10_000;
@@ -59,6 +78,7 @@ export function SimulateNightPanel({
   onAppendWave,
   existingItems = []
 }: SimulateNightPanelProps) {
+  const { t } = useT();
   const [state, dispatch] = useReducer(simReducer, INITIAL_SIM_STATE);
   const runEpochRef = useRef(0);
   const retryTimerRef = useRef<number | null>(null);
@@ -155,29 +175,34 @@ export function SimulateNightPanel({
     state.inFlight !== null ? state.nextWave - 2 : state.nextWave - 1;
   const latestLog = state.log[state.log.length - 1];
   const waveAnnouncement = latestLog
-    ? `${latestLog.at} — ${latestLog.text}`
+    ? t("simulate.announceLog", { at: latestLog.at, text: formatSimLogEntry(latestLog, t) })
     : state.status === "done"
-      ? `Night shift replay complete at ${clockDisplay}.`
-      : "Ready to start night shift replay.";
+      ? t("simulate.announceDone", { time: clockDisplay })
+      : t("simulate.announceReady");
 
   return (
     <div className="space-y-4">
       <section
-        aria-label="Night shift simulation controls"
+        aria-label={t("simulate.controlsAria")}
         className="rounded-xl border border-slate-800 bg-slate-900 p-4 sm:p-5 space-y-4"
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 className="text-lg font-semibold text-white">{NIGHT_SHIFT.title}</h2>
             <p className="text-xs sm:text-sm text-slate-300 mt-1">
-              6 waves · {Math.max(0, completedWaves)} / {NIGHT_SHIFT.waves.length} waves completed
+              {t("simulate.wavesCompleted", {
+                total: NIGHT_SHIFT.waves.length,
+                completed: Math.max(0, completedWaves)
+              })}
             </p>
           </div>
           <div className="rounded-lg border border-sky-400/50 bg-sky-950/60 px-3 py-2 text-right">
             <p className="text-sm sm:text-base font-bold text-sky-100 tabular-nums">
-              Simulated time {clockDisplay}
+              {t("simulate.clock", { time: clockDisplay })}
             </p>
-            <p className="text-xs text-sky-200 capitalize">{state.status}</p>
+            <p className="text-xs text-sky-200 capitalize">
+              {t(`simulate.status.${state.status}` as TranslationKey)}
+            </p>
           </div>
         </div>
 
@@ -190,33 +215,35 @@ export function SimulateNightPanel({
             type="button"
             disabled={state.status === "playing" || state.status === "done"}
             onClick={() => dispatch({ type: "play" })}
-            className="min-h-[44px] rounded-lg bg-sky-500 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-sky-400 disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-sky-300 motion-reduce:transition-none"
+            className="min-h-[44px] rounded-lg bg-sky-500 px-4 py-2 text-sm font-semibold leading-snug text-slate-950 hover:bg-sky-400 disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-sky-300 motion-reduce:transition-none"
           >
-            Play
+            {t("simulate.play")}
           </button>
 
           <button
             type="button"
             disabled={state.status !== "playing"}
             onClick={() => dispatch({ type: "pause" })}
-            className="min-h-[44px] rounded-lg border border-slate-600 bg-slate-800 px-4 py-2 text-sm font-semibold text-slate-100 hover:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-sky-300 motion-reduce:transition-none"
+            className="min-h-[44px] rounded-lg border border-slate-600 bg-slate-800 px-4 py-2 text-sm font-semibold leading-snug text-slate-100 hover:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-sky-300 motion-reduce:transition-none"
           >
-            Pause
+            {t("simulate.pause")}
           </button>
 
           <button
             type="button"
             disabled={state.status === "idle" && state.simMinute === 0 && state.log.length === 0}
             onClick={handleReset}
-            className="min-h-[44px] rounded-lg border border-slate-600 bg-slate-800 px-4 py-2 text-sm font-semibold text-slate-100 hover:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-sky-300 motion-reduce:transition-none"
+            className="min-h-[44px] rounded-lg border border-slate-600 bg-slate-800 px-4 py-2 text-sm font-semibold leading-snug text-slate-100 hover:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-sky-300 motion-reduce:transition-none"
           >
-            Reset
+            {t("simulate.reset")}
           </button>
         </div>
 
         <div className="space-y-1.5">
-          <span className="block text-xs font-medium text-slate-300">Playback speed</span>
-          <div role="radiogroup" aria-label="Playback speed" className="flex flex-wrap gap-2">
+          <span className="block text-xs font-medium text-slate-300">
+            {t("simulate.speedLabel")}
+          </span>
+          <div role="radiogroup" aria-label={t("simulate.speedLabel")} className="flex flex-wrap gap-2">
             {SPEED_OPTIONS.map((speedOption) => {
               const checked = state.speed === speedOption;
               return (
@@ -232,7 +259,7 @@ export function SimulateNightPanel({
                       : "border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700"
                   }`}
                 >
-                  {speedOption}x
+                  {t("simulate.speedOption", { speed: speedOption })}
                 </button>
               );
             })}
@@ -240,11 +267,9 @@ export function SimulateNightPanel({
         </div>
 
         <div className="space-y-2">
-          <h3 className="text-sm font-semibold text-slate-200">Wave event log</h3>
+          <h3 className="text-sm font-semibold text-slate-200">{t("simulate.logHeading")}</h3>
           {state.log.length === 0 ? (
-            <p className="text-xs text-slate-400">
-              Press Play to stream waves 1 through 6 into the live queue.
-            </p>
+            <p className="text-xs text-slate-400">{t("simulate.logEmpty")}</p>
           ) : (
             <ol className="space-y-1.5 text-xs sm:text-sm text-slate-200 max-h-64 overflow-y-auto pr-1">
               {state.log.map((entry, idx) => (
@@ -253,7 +278,7 @@ export function SimulateNightPanel({
                   className="rounded-md border border-slate-800 bg-slate-950/70 px-3 py-2"
                 >
                   <span className="font-mono text-sky-300 mr-2">{entry.at}</span>
-                  <span>{entry.text}</span>
+                  <span>{formatSimLogEntry(entry, t)}</span>
                 </li>
               ))}
             </ol>

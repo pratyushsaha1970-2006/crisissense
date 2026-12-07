@@ -1,4 +1,7 @@
 import trustReportJson from "../data/trust-report.json" with { type: "json" };
+import { useT, type TranslationKey } from "../i18n/i18n.js";
+
+type TranslateFn = (key: TranslationKey, vars?: Record<string, string | number>) => string;
 
 export interface TrustReportTotals {
   count: number;
@@ -36,18 +39,23 @@ export interface TrustPanelProps {
   report?: TrustReport;
 }
 
-const URGENCY_LABELS = ["Critical", "High", "Medium", "Low"] as const;
+const URGENCY_KEYS: readonly TranslationKey[] = [
+  "urgency.critical",
+  "urgency.high",
+  "urgency.medium",
+  "urgency.low"
+];
 
 interface MetricDefinition {
   key: string;
-  label: string;
-  explanation: string;
-  format: (entry: TrustReportEntry) => string;
+  labelKey: TranslationKey;
+  explanationKey: TranslationKey;
+  format: (entry: TrustReportEntry, t: TranslateFn) => string;
 }
 
-function fmtPct(value: number | null): string {
+function fmtPct(value: number | null, t: TranslateFn): string {
   if (value === null) {
-    return "n/a";
+    return t("trust.na");
   }
   return `${(value * 100).toFixed(1)}%`;
 }
@@ -55,75 +63,77 @@ function fmtPct(value: number | null): string {
 const METRICS: readonly MetricDefinition[] = [
   {
     key: "urgencyAccuracy",
-    label: "Urgency accuracy",
-    explanation: "Exact or allowed match against labelled incident priority.",
-    format: (e) => fmtPct(e.totals.urgencyAccuracy)
+    labelKey: "trust.metric.urgencyAccuracy.label",
+    explanationKey: "trust.metric.urgencyAccuracy.explanation",
+    format: (e, t) => fmtPct(e.totals.urgencyAccuracy, t)
   },
   {
     key: "criticalRecall",
-    label: "Critical recall",
-    explanation: "Share of truly critical emergencies detected without under-rating.",
-    format: (e) => fmtPct(e.totals.criticalRecall)
+    labelKey: "trust.metric.criticalRecall.label",
+    explanationKey: "trust.metric.criticalRecall.explanation",
+    format: (e, t) => fmtPct(e.totals.criticalRecall, t)
   },
   {
     key: "locationAccuracy",
-    label: "Location accuracy",
-    explanation: "Extracted place matches the labelled neighbourhood or town.",
-    format: (e) => fmtPct(e.totals.locationAccuracy)
+    labelKey: "trust.metric.locationAccuracy.label",
+    explanationKey: "trust.metric.locationAccuracy.explanation",
+    format: (e, t) => fmtPct(e.totals.locationAccuracy, t)
   },
   {
     key: "unknownStaysUnknownRate",
-    label: "Unknown stays unknown",
-    explanation: "Messages with no named location left null instead of guessed.",
-    format: (e) => fmtPct(e.totals.unknownStaysUnknownRate)
+    labelKey: "trust.metric.unknownStaysUnknownRate.label",
+    explanationKey: "trust.metric.unknownStaysUnknownRate.explanation",
+    format: (e, t) => fmtPct(e.totals.unknownStaysUnknownRate, t)
   },
   {
     key: "peopleAccuracy",
-    label: "People count accuracy",
-    explanation: "Headcount extraction matches labelled count (or null when unstated).",
-    format: (e) => fmtPct(e.totals.peopleAccuracy)
+    labelKey: "trust.metric.peopleAccuracy.label",
+    explanationKey: "trust.metric.peopleAccuracy.explanation",
+    format: (e, t) => fmtPct(e.totals.peopleAccuracy, t)
   },
   {
     key: "languageAccuracy",
-    label: "Language accuracy",
-    explanation: "Detected script or code-mixed language matches label.",
-    format: (e) => fmtPct(e.totals.languageAccuracy)
+    labelKey: "trust.metric.languageAccuracy.label",
+    explanationKey: "trust.metric.languageAccuracy.explanation",
+    format: (e, t) => fmtPct(e.totals.languageAccuracy, t)
   },
   {
     key: "injectionDetection",
-    label: "Injection detection",
-    explanation: "Prompt-injection attempts flagged safely before triage.",
-    format: (e) => fmtPct(e.totals.injectionDetection)
+    labelKey: "trust.metric.injectionDetection.label",
+    explanationKey: "trust.metric.injectionDetection.explanation",
+    format: (e, t) => fmtPct(e.totals.injectionDetection, t)
   },
   {
     key: "prankDetection",
-    label: "Prank detection",
-    explanation: "Likely hoax or prank texts flagged for operator review.",
-    format: (e) => fmtPct(e.totals.prankDetection)
+    labelKey: "trust.metric.prankDetection.label",
+    explanationKey: "trust.metric.prankDetection.explanation",
+    format: (e, t) => fmtPct(e.totals.prankDetection, t)
   },
   {
     key: "hallucinationRate",
-    label: "Hallucination rate",
-    explanation: "Asserted facts stripped by ground-check verification.",
-    format: (e) =>
+    labelKey: "trust.metric.hallucinationRate.label",
+    explanationKey: "trust.metric.hallucinationRate.explanation",
+    format: (e, t) =>
       e.totals.assertedFacts === 0
-        ? "n/a (0 facts checked)"
-        : fmtPct(e.totals.hallucinationRate)
+        ? t("trust.naZeroFacts")
+        : fmtPct(e.totals.hallucinationRate, t)
   },
   {
     key: "fallbackCount",
-    label: "Fallback count",
-    explanation: "Messages handled by rule backup instead of an AI model.",
-    format: (e) => `${e.fallbackCount} / ${e.count}`
+    labelKey: "trust.metric.fallbackCount.label",
+    explanationKey: "trust.metric.fallbackCount.explanation",
+    format: (e, t) => t("trust.fallbackRatio", { fallback: e.fallbackCount, total: e.count })
   }
 ];
 
 function ConfusionMatrixTable({
   caption,
-  matrix
+  matrix,
+  t
 }: {
   caption: string;
   matrix: number[][];
+  t: TranslateFn;
 }) {
   return (
     <div className="overflow-x-auto rounded-lg border border-slate-800 bg-slate-950/60 p-3">
@@ -134,27 +144,27 @@ function ConfusionMatrixTable({
         <thead>
           <tr className="border-b border-slate-800 text-slate-300">
             <th scope="col" className="py-2 pr-3 font-medium">
-              Expected \ Predicted
+              {t("trust.matrixCorner")}
             </th>
-            {URGENCY_LABELS.map((col) => (
-              <th key={col} scope="col" className="py-2 px-2 text-right font-medium">
-                {col}
+            {URGENCY_KEYS.map((colKey) => (
+              <th key={colKey} scope="col" className="py-2 px-2 text-right font-medium">
+                {t(colKey)}
               </th>
             ))}
           </tr>
         </thead>
         <tbody>
-          {URGENCY_LABELS.map((rowLabel, rowIdx) => (
-            <tr key={rowLabel} className="border-b border-slate-800/70 last:border-b-0">
+          {URGENCY_KEYS.map((rowKey, rowIdx) => (
+            <tr key={rowKey} className="border-b border-slate-800/70 last:border-b-0">
               <th scope="row" className="py-2 pr-3 font-medium text-slate-200">
-                {rowLabel}
+                {t(rowKey)}
               </th>
-              {URGENCY_LABELS.map((colLabel, colIdx) => {
+              {URGENCY_KEYS.map((colKey, colIdx) => {
                 const count = matrix[rowIdx]?.[colIdx] ?? 0;
                 const isDiagonal = rowIdx === colIdx;
                 return (
                   <td
-                    key={colLabel}
+                    key={colKey}
                     className={`py-2 px-2 text-right tabular-nums ${
                       isDiagonal
                         ? "font-bold text-emerald-200 bg-emerald-950/30"
@@ -178,12 +188,22 @@ function ConfusionMatrixTable({
 function EvaluationColumn({
   title,
   entry,
-  emptyMessage
+  emptyMessage,
+  t
 }: {
   title: string;
   entry: TrustReportEntry | null;
   emptyMessage: string;
+  t: TranslateFn;
 }) {
+  const metaLine = entry
+    ? t("trust.columnMeta", {
+        version: entry.version,
+        count: entry.count,
+        date: entry.evaluatedAt
+      })
+    : "";
+
   return (
     <section
       aria-label={title}
@@ -193,7 +213,7 @@ function EvaluationColumn({
         <h2 className="text-lg font-semibold text-white">{title}</h2>
         {entry ? (
           <p className="text-xs text-slate-300 mt-1">
-            {entry.version} · {entry.count} items · {entry.evaluatedAt}
+            {metaLine}
             {entry.modelsUsed.length > 0 ? ` · ${entry.modelsUsed.join(", ")}` : ""}
           </p>
         ) : null}
@@ -212,19 +232,20 @@ function EvaluationColumn({
                 className="py-2.5 flex items-start justify-between gap-4"
               >
                 <div>
-                  <dt className="text-sm font-medium text-slate-100">{metric.label}</dt>
-                  <dd className="text-xs text-slate-300 mt-0.5">{metric.explanation}</dd>
+                  <dt className="text-sm font-medium text-slate-100">{t(metric.labelKey)}</dt>
+                  <dd className="text-xs text-slate-300 mt-0.5">{t(metric.explanationKey)}</dd>
                 </div>
                 <dd className="text-sm sm:text-base font-bold text-sky-200 tabular-nums shrink-0">
-                  {metric.format(entry)}
+                  {metric.format(entry, t)}
                 </dd>
               </div>
             ))}
           </dl>
 
           <ConfusionMatrixTable
-            caption={`${title} urgency confusion matrix (expected rows vs predicted columns)`}
+            caption={t("trust.matrixCaption", { title })}
             matrix={entry.confusionMatrix}
+            t={t}
           />
         </>
       )}
@@ -233,26 +254,28 @@ function EvaluationColumn({
 }
 
 export function TrustPanel({ report = trustReportJson as TrustReport }: TrustPanelProps) {
+  const { t } = useT();
+
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
         <EvaluationColumn
-          title="AI pipeline"
+          title={t("trust.aiTitle")}
           entry={report.ai}
-          emptyMessage="AI evaluation not run yet. Run npm run eval -- --ai, then npm run trust:build."
+          emptyMessage={t("trust.aiMissing")}
+          t={t}
         />
 
         <EvaluationColumn
-          title="Rule backup (no AI)"
+          title={t("trust.offlineTitle")}
           entry={report.offline}
-          emptyMessage="Offline evaluation not run yet. Run npm run eval -- --offline, then npm run trust:build."
+          emptyMessage={t("trust.offlineMissing")}
+          t={t}
         />
       </div>
 
       <p className="rounded-lg border border-slate-800 bg-slate-900/70 px-4 py-3 text-xs sm:text-sm text-slate-300">
-        Benchmark caveat: figures above reflect a synthetic 40-message labelled evaluation set and do
-        not guarantee field performance during a real disaster. Operators must verify flagged and
-        high-severity reports before dispatch.
+        {t("trust.caveat")}
       </p>
     </div>
   );

@@ -1,52 +1,61 @@
 import { useState, type FormEvent } from "react";
 import type { ExtractedReport, TraceEntry, VulnerableGroup } from "../../../server/src/triage/schema.js";
 import type { EditPatch, QueueItem } from "../state/queueReducer.js";
+import { useT, type TranslationKey } from "../i18n/i18n.js";
 
 type UrgencyLevel = ExtractedReport["urgency"];
 type ResourceType = ExtractedReport["resourcesNeeded"][number];
 type LanguageType = ExtractedReport["language"];
+type TranslateFn = (key: TranslationKey, vars?: Record<string, string | number>) => string;
 
-const VULNERABLE_GROUP_LABELS: Record<VulnerableGroup, string> = {
-  elderly: "Elderly",
-  child: "Child",
-  pregnant: "Pregnant",
-  medical_dependency: "Medical dependency",
-  disability: "Disability"
+const VULNERABLE_GROUP_KEYS: Record<VulnerableGroup, TranslationKey> = {
+  elderly: "vulnerable.elderly",
+  child: "vulnerable.child",
+  pregnant: "vulnerable.pregnant",
+  medical_dependency: "vulnerable.medical_dependency",
+  disability: "vulnerable.disability"
 };
 
 const URGENCY_OPTIONS: readonly UrgencyLevel[] = ["critical", "high", "medium", "low"];
 
-const RESOURCE_LABELS: Record<ResourceType, string> = {
-  rescue_boat: "Rescue boat",
-  ambulance: "Ambulance",
-  medical_team: "Medical team",
-  fire_service: "Fire service",
-  evacuation: "Evacuation",
-  food: "Food",
-  drinking_water: "Drinking water",
-  shelter: "Shelter",
-  power_restoration: "Power restoration",
-  police: "Police",
-  other: "Other"
+const RESOURCE_KEYS: Record<ResourceType, TranslationKey> = {
+  rescue_boat: "resource.rescue_boat",
+  ambulance: "resource.ambulance",
+  medical_team: "resource.medical_team",
+  fire_service: "resource.fire_service",
+  evacuation: "resource.evacuation",
+  food: "resource.food",
+  drinking_water: "resource.drinking_water",
+  shelter: "resource.shelter",
+  power_restoration: "resource.power_restoration",
+  police: "resource.police",
+  other: "resource.other"
 };
 
-const LANGUAGE_LABELS: Record<LanguageType, string> = {
-  english: "English",
-  hindi: "Hindi",
-  bengali: "Bengali",
-  code_mixed: "Code-mixed",
-  other: "Other"
+const LANGUAGE_KEYS: Record<LanguageType, TranslationKey> = {
+  english: "lang.english",
+  hindi: "lang.hindi",
+  bengali: "lang.bengali",
+  code_mixed: "lang.code_mixed",
+  other: "lang.other"
 };
 
-function formatTraceEntry(entry: TraceEntry): string {
+const OPERATOR_STATUS_KEYS: Record<QueueItem["operatorStatus"], TranslationKey> = {
+  Pending: "card.operatorStatus.pending",
+  "Confirmed by operator": "card.operatorStatus.confirmed",
+  "Edited by operator": "card.operatorStatus.edited",
+  Rejected: "card.operatorStatus.rejected"
+};
+
+function formatTraceEntry(entry: TraceEntry, t: TranslateFn): string {
   const sourceLabel =
     entry.source === "ai"
       ? entry.model
-        ? `AI (${entry.model})`
-        : "AI"
+        ? t("card.traceAiModel", { model: entry.model })
+        : t("card.traceAi")
       : entry.source === "cache"
-        ? "Cache"
-        : "Rules";
+        ? t("card.traceCache")
+        : t("card.traceRules");
   const parts = [`${entry.agent} ${entry.version}`, sourceLabel];
   if (entry.note) {
     parts.push(entry.note);
@@ -56,25 +65,25 @@ function formatTraceEntry(entry: TraceEntry): string {
 
 const URGENCY_BADGE_STYLES: Record<
   UrgencyLevel,
-  { label: string; classes: string; icon: "alert" | "warning" | "clock" | "info" }
+  { labelKey: TranslationKey; classes: string; icon: "alert" | "warning" | "clock" | "info" }
 > = {
   critical: {
-    label: "CRITICAL",
+    labelKey: "urgency.badge.critical",
     classes: "bg-red-700 text-white border-red-400",
     icon: "alert"
   },
   high: {
-    label: "HIGH",
+    labelKey: "urgency.badge.high",
     classes: "bg-orange-200 text-orange-950 border-orange-500",
     icon: "warning"
   },
   medium: {
-    label: "MEDIUM",
+    labelKey: "urgency.badge.medium",
     classes: "bg-yellow-200 text-yellow-950 border-yellow-500",
     icon: "clock"
   },
   low: {
-    label: "LOW",
+    labelKey: "urgency.badge.low",
     classes: "bg-slate-700 text-slate-100 border-slate-500",
     icon: "info"
   }
@@ -148,6 +157,7 @@ export function IncidentCard({
   onRetry,
   isRetrying = false
 }: IncidentCardProps) {
+  const { t } = useT();
   const [isEditing, setIsEditing] = useState(false);
   const [urgencyDraft, setUrgencyDraft] = useState<UrgencyLevel>(item.report.urgency);
   const [locationDraft, setLocationDraft] = useState(item.report.location ?? "");
@@ -178,7 +188,7 @@ export function IncidentCard({
 
     const trimmedLocation = locationDraft.trim();
     if (trimmedLocation.length > 120) {
-      setEditError("Location must be 120 characters or fewer.");
+      setEditError(t("card.edit.errorLocationLength"));
       return;
     }
 
@@ -186,12 +196,12 @@ export function IncidentCard({
     let parsedPeople: number | null = null;
     if (trimmedPeople !== "") {
       if (!/^\d+$/.test(trimmedPeople)) {
-        setEditError("People must be a whole number 0 or greater.");
+        setEditError(t("card.edit.errorPeopleInt"));
         return;
       }
       const num = Number(trimmedPeople);
       if (!Number.isSafeInteger(num) || num < 0 || num > 100000) {
-        setEditError("People must be a whole number between 0 and 100000.");
+        setEditError(t("card.edit.errorPeopleRange"));
         return;
       }
       parsedPeople = num;
@@ -213,112 +223,112 @@ export function IncidentCard({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <span
-            className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-bold tracking-wide ${urgencyBadge.classes}`}
+            className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-bold leading-snug tracking-wide ${urgencyBadge.classes}`}
           >
             <UrgencyIcon type={urgencyBadge.icon} />
-            <span>{urgencyBadge.label}</span>
+            <span>{t(urgencyBadge.labelKey)}</span>
           </span>
 
           <h3 id={headingId} className="text-sm font-semibold text-slate-100">
-            Report {item.id}
+            {t("card.reportTitle", { id: item.id })}
           </h3>
 
           {item.needsVerification && (
-            <span className="inline-flex items-center rounded-md border border-amber-400 bg-amber-300 px-2.5 py-1 text-xs font-bold text-slate-950">
-              Needs human verification
+            <span className="inline-flex items-center rounded-md border border-amber-400 bg-amber-300 px-2.5 py-1 text-xs font-bold leading-snug text-slate-950">
+              {t("card.needsVerificationBadge")}
             </span>
           )}
 
           {item.duplicates.length > 0 && (
-            <span className="inline-flex items-center rounded-md border border-indigo-400/60 bg-indigo-950/70 px-2.5 py-1 text-xs font-bold text-indigo-100">
-              {1 + item.duplicates.length} reports
+            <span className="inline-flex items-center rounded-md border border-indigo-400/60 bg-indigo-950/70 px-2.5 py-1 text-xs font-bold leading-snug text-indigo-100">
+              {t("card.reportCountBadge", { count: 1 + item.duplicates.length })}
             </span>
           )}
         </div>
 
-        <span className="rounded-md border border-slate-700 bg-slate-950 px-2.5 py-1 text-xs font-medium text-slate-200">
-          {item.operatorStatus}
+        <span className="rounded-md border border-slate-700 bg-slate-950 px-2.5 py-1 text-xs font-medium leading-snug text-slate-200">
+          {t(OPERATOR_STATUS_KEYS[item.operatorStatus])}
         </span>
       </div>
 
       <p className="text-sm font-bold text-white leading-snug">
-        Why: {item.report.reason}
+        {t("card.whyLabel", { reason: item.report.reason })}
       </p>
 
       <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5 text-sm">
         <div className="flex gap-1.5">
-          <dt className="text-slate-400">Location:</dt>
+          <dt className="text-slate-400">{t("card.locationLabel")}</dt>
           <dd className="text-slate-100">
             {item.report.location ? (
               <span>
                 {item.report.location}
-                {item.place ? ` (${item.place.name}${item.placeVerified ? ", verified" : ""})` : ""}
+                {item.place ? ` (${item.place.name}${item.placeVerified ? t("card.placeVerified") : ""})` : ""}
               </span>
             ) : (
-              <span className="italic text-slate-300">Unknown</span>
+              <span className="italic text-slate-300">{t("card.unknown")}</span>
             )}
           </dd>
         </div>
 
         <div className="flex gap-1.5">
-          <dt className="text-slate-400">People:</dt>
+          <dt className="text-slate-400">{t("card.peopleLabel")}</dt>
           <dd className="text-slate-100">
-            {item.report.peopleCount !== null ? item.report.peopleCount : "Unknown"}
+            {item.report.peopleCount !== null ? item.report.peopleCount : t("card.unknown")}
           </dd>
         </div>
 
         <div className="flex gap-1.5 sm:col-span-2">
-          <dt className="text-slate-400">Injuries:</dt>
+          <dt className="text-slate-400">{t("card.injuriesLabel")}</dt>
           <dd className="text-slate-100">
-            {item.report.injuries.length > 0 ? item.report.injuries.join(", ") : "None reported"}
+            {item.report.injuries.length > 0 ? item.report.injuries.join(", ") : t("card.noneReported")}
           </dd>
         </div>
 
         <div className="flex gap-1.5">
-          <dt className="text-slate-400">Language:</dt>
-          <dd className="text-slate-100">{LANGUAGE_LABELS[item.report.language]}</dd>
+          <dt className="text-slate-400">{t("card.languageLabel")}</dt>
+          <dd className="text-slate-100">{t(LANGUAGE_KEYS[item.report.language])}</dd>
         </div>
 
         <div className="flex gap-1.5">
-          <dt className="text-slate-400">Confidence:</dt>
+          <dt className="text-slate-400">{t("card.confidenceLabel")}</dt>
           <dd className="text-slate-100">{confidencePercent}%</dd>
         </div>
 
         <div className="flex gap-1.5">
-          <dt className="text-slate-400">Priority score:</dt>
-          <dd className="text-slate-100">{item.priorityScore}/100</dd>
+          <dt className="text-slate-400">{t("card.priorityScoreLabel")}</dt>
+          <dd className="text-slate-100">{t("card.scoreValue", { score: item.priorityScore })}</dd>
         </div>
 
         <div className="flex gap-1.5">
-          <dt className="text-slate-400">Respond within:</dt>
+          <dt className="text-slate-400">{t("card.respondWithinLabel")}</dt>
           <dd className="text-slate-100">{item.responseTarget}</dd>
         </div>
       </dl>
 
       <div className="space-y-1.5">
         <p className="text-xs font-semibold uppercase tracking-wide text-slate-300">
-          Suggested resources (not dispatched)
+          {t("card.resourcesHeading")}
         </p>
         {item.report.resourcesNeeded.length > 0 ? (
           <ul className="flex flex-wrap gap-1.5">
             {item.report.resourcesNeeded.map((resource) => (
               <li
                 key={resource}
-                className="rounded-md border border-sky-500/40 bg-sky-950/70 px-2.5 py-1 text-xs font-medium text-sky-100"
+                className="rounded-md border border-sky-500/40 bg-sky-950/70 px-2.5 py-1 text-xs font-medium leading-snug text-sky-100"
               >
-                {RESOURCE_LABELS[resource]}
+                {t(RESOURCE_KEYS[resource])}
               </li>
             ))}
           </ul>
         ) : (
-          <p className="text-xs text-slate-400">None suggested</p>
+          <p className="text-xs text-slate-400">{t("card.noneSuggested")}</p>
         )}
       </div>
 
       {item.suggestions.length > 0 && (
         <div className="space-y-1.5">
           <p className="text-xs font-semibold uppercase tracking-wide text-slate-300">
-            Suggested teams (not dispatched)
+            {t("card.teamsHeading")}
           </p>
           <ul className="space-y-1.5">
             {item.suggestions.map((suggestion) => (
@@ -337,27 +347,30 @@ export function IncidentCard({
       {item.duplicates.length > 0 && (
         <details className="rounded-lg border border-indigo-500/40 bg-indigo-950/30 px-3 py-2 text-sm">
           <summary className="cursor-pointer font-medium text-indigo-100 py-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">
-            Merged reports ({1 + item.duplicates.length} reports)
+            {t("card.mergedReportsSummary", { count: 1 + item.duplicates.length })}
           </summary>
           <div className="mt-2 space-y-2 border-t border-indigo-500/30 pt-2 text-xs text-slate-200">
             {item.mergeReason && (
-              <p className="font-semibold text-indigo-200">Merge reason: {item.mergeReason}</p>
+              <p className="font-semibold text-indigo-200">
+                {t("card.mergeReason", { reason: item.mergeReason })}
+              </p>
             )}
             <ul className="list-disc pl-5 space-y-1">
               {mergedReports.map((merged) => (
                 <li key={merged.id}>
-                  <span className="font-semibold">{merged.id}:</span> {merged.originalText}
+                  <span className="font-semibold">{t("card.mergedItemPrefix", { id: merged.id })}</span>{" "}
+                  {merged.originalText}
                 </li>
               ))}
             </ul>
             {onSplit && (
               <button
                 type="button"
-                aria-label={`Split merged reports from ${item.id}`}
+                aria-label={t("card.splitAria", { id: item.id })}
                 onClick={() => onSplit(item.id)}
-                className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-md border border-indigo-400/60 bg-indigo-900/70 px-3 py-1.5 text-xs font-semibold text-indigo-100 hover:bg-indigo-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"
+                className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-md border border-indigo-400/60 bg-indigo-900/70 px-3 py-1.5 text-xs font-semibold leading-snug text-indigo-100 hover:bg-indigo-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"
               >
-                Split
+                {t("card.split")}
               </button>
             )}
           </div>
@@ -367,15 +380,15 @@ export function IncidentCard({
       {item.vulnerableGroups.length > 0 && (
         <div className="space-y-1.5">
           <p className="text-xs font-semibold uppercase tracking-wide text-slate-300">
-            Vulnerable groups
+            {t("card.vulnerableHeading")}
           </p>
           <ul className="flex flex-wrap gap-1.5">
             {item.vulnerableGroups.map((group) => (
               <li
                 key={group}
-                className="rounded-md border border-purple-400/50 bg-purple-950/70 px-2.5 py-1 text-xs font-medium text-purple-100"
+                className="rounded-md border border-purple-400/50 bg-purple-950/70 px-2.5 py-1 text-xs font-medium leading-snug text-purple-100"
               >
-                {VULNERABLE_GROUP_LABELS[group]}
+                {t(VULNERABLE_GROUP_KEYS[group])}
               </li>
             ))}
           </ul>
@@ -384,14 +397,18 @@ export function IncidentCard({
 
       {item.relatedTo && item.relatedTo.length > 0 && (
         <div className="rounded-lg border border-indigo-400/50 bg-indigo-950/50 px-3 py-2 text-xs text-indigo-100">
-          Possibly related to {item.relatedTo.join(", ")}, not merged
-          {item.relatedReason ? `: ${item.relatedReason}` : ""}
+          {t("card.relatedNotice", {
+            ids: item.relatedTo.join(", "),
+            reasonSuffix: item.relatedReason
+              ? t("card.relatedReasonSuffix", { reason: item.relatedReason })
+              : ""
+          })}
         </div>
       )}
 
       {item.needsVerification && item.verificationReasons.length > 0 && (
         <div className="rounded-lg border border-amber-500/50 bg-amber-950/40 p-3 space-y-1">
-          <p className="text-xs font-semibold text-amber-200">Verification reasons:</p>
+          <p className="text-xs font-semibold text-amber-200">{t("card.verificationReasons")}</p>
           <ul className="list-disc pl-5 text-xs text-amber-100 space-y-0.5">
             {item.verificationReasons.map((reason, index) => (
               <li key={`${item.id}-reason-${index}`}>{reason}</li>
@@ -402,18 +419,16 @@ export function IncidentCard({
 
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300 pt-1">
         <span>
-          {item.source === "ai"
-            ? "AI · extractor.v1"
-            : "Rule-based estimate · AI unavailable"}
+          {item.source === "ai" ? t("card.sourceAi") : t("card.sourceFallback")}
         </span>
       </div>
 
       {item.trace.length > 0 && (
         <div className="rounded-lg border border-slate-800 bg-slate-950/70 px-3 py-2 space-y-1">
-          <p className="text-xs font-semibold text-slate-300">Decision trail</p>
+          <p className="text-xs font-semibold text-slate-300">{t("card.decisionTrail")}</p>
           <ul className="space-y-0.5 text-xs text-slate-300">
             {item.trace.map((entry, index) => (
-              <li key={`${item.id}-trace-${index}`}>{formatTraceEntry(entry)}</li>
+              <li key={`${item.id}-trace-${index}`}>{formatTraceEntry(entry, t)}</li>
             ))}
           </ul>
         </div>
@@ -421,12 +436,12 @@ export function IncidentCard({
 
       <details className="rounded-lg border border-slate-800 bg-slate-950 px-3 py-2 text-sm">
         <summary className="cursor-pointer font-medium text-slate-200 py-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">
-          Original message
+          {t("card.originalMessageSummary")}
         </summary>
         <div className="mt-2 space-y-2 border-t border-slate-800 pt-2 text-xs text-slate-200">
           <p className="whitespace-pre-wrap break-words">{item.originalText}</p>
           <div>
-            <p className="font-semibold text-slate-300 mb-1">Evidence quotes:</p>
+            <p className="font-semibold text-slate-300 mb-1">{t("card.evidenceHeading")}</p>
             {evidenceQuotes.length > 0 ? (
               <ul className="list-disc pl-5 space-y-0.5 text-slate-300">
                 {evidenceQuotes.map((quote, idx) => (
@@ -434,7 +449,7 @@ export function IncidentCard({
                 ))}
               </ul>
             ) : (
-              <p className="text-slate-400">None</p>
+              <p className="text-slate-400">{t("card.none")}</p>
             )}
           </div>
         </div>
@@ -452,7 +467,7 @@ export function IncidentCard({
                 htmlFor={`edit-urgency-${item.id}`}
                 className="block text-xs font-medium text-slate-200 mb-1"
               >
-                Urgency
+                {t("card.edit.urgencyLabel")}
               </label>
               <select
                 id={`edit-urgency-${item.id}`}
@@ -462,7 +477,7 @@ export function IncidentCard({
               >
                 {URGENCY_OPTIONS.map((level) => (
                   <option key={level} value={level}>
-                    {level}
+                    {t(`urgency.${level}` as TranslationKey)}
                   </option>
                 ))}
               </select>
@@ -473,7 +488,7 @@ export function IncidentCard({
                 htmlFor={`edit-location-${item.id}`}
                 className="block text-xs font-medium text-slate-200 mb-1"
               >
-                Location (empty = Unknown)
+                {t("card.edit.locationLabel")}
               </label>
               <input
                 id={`edit-location-${item.id}`}
@@ -489,7 +504,7 @@ export function IncidentCard({
                 htmlFor={`edit-people-${item.id}`}
                 className="block text-xs font-medium text-slate-200 mb-1"
               >
-                People (empty = Unknown)
+                {t("card.edit.peopleLabel")}
               </label>
               <input
                 id={`edit-people-${item.id}`}
@@ -512,9 +527,9 @@ export function IncidentCard({
           <div className="flex flex-wrap gap-2">
             <button
               type="submit"
-              className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-md bg-sky-600 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300"
+              className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-md bg-sky-600 px-4 py-2 text-sm font-semibold leading-snug text-white hover:bg-sky-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300"
             >
-              Save
+              {t("card.edit.save")}
             </button>
             <button
               type="button"
@@ -522,9 +537,9 @@ export function IncidentCard({
                 setIsEditing(false);
                 setEditError(null);
               }}
-              className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-md border border-slate-600 bg-slate-800 px-4 py-2 text-sm font-medium text-slate-100 hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"
+              className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-md border border-slate-600 bg-slate-800 px-4 py-2 text-sm font-medium leading-snug text-slate-100 hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"
             >
-              Cancel
+              {t("card.edit.cancel")}
             </button>
           </div>
         </form>
@@ -535,52 +550,52 @@ export function IncidentCard({
           <>
             <button
               type="button"
-              aria-label={`Confirm report ${item.id}`}
+              aria-label={t("card.confirmAria", { id: item.id })}
               onClick={() => onConfirm(item.id)}
-              className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-lg border border-emerald-500/60 bg-emerald-900/70 px-3.5 py-2 text-sm font-semibold text-emerald-100 hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300"
+              className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-lg border border-emerald-500/60 bg-emerald-900/70 px-3.5 py-2 text-sm font-semibold leading-snug text-emerald-100 hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300"
             >
-              Confirm
+              {t("card.confirm")}
             </button>
             <button
               type="button"
-              aria-label={`Edit report ${item.id}`}
+              aria-label={t("card.editAria", { id: item.id })}
               onClick={openEditForm}
-              className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-lg border border-slate-600 bg-slate-800 px-3.5 py-2 text-sm font-semibold text-slate-100 hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"
+              className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-lg border border-slate-600 bg-slate-800 px-3.5 py-2 text-sm font-semibold leading-snug text-slate-100 hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"
             >
-              Edit
+              {t("card.edit")}
             </button>
             <button
               type="button"
-              aria-label={`Reject report ${item.id}`}
+              aria-label={t("card.rejectAria", { id: item.id })}
               onClick={() => onReject(item.id)}
-              className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-lg border border-rose-500/60 bg-rose-950/70 px-3.5 py-2 text-sm font-semibold text-rose-100 hover:bg-rose-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-300"
+              className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-lg border border-rose-500/60 bg-rose-950/70 px-3.5 py-2 text-sm font-semibold leading-snug text-rose-100 hover:bg-rose-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-300"
             >
-              Reject
+              {t("card.reject")}
             </button>
             {item.source === "fallback" && (
               <button
                 type="button"
-                aria-label={`Retry report ${item.id} with AI`}
+                aria-label={t("card.retryAria", { id: item.id })}
                 disabled={isRetrying}
                 onClick={() => {
                   if (onRetry) {
                     void onRetry(item.id, item.originalText);
                   }
                 }}
-                className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-lg border border-amber-500/60 bg-amber-950/70 px-3.5 py-2 text-sm font-semibold text-amber-100 hover:bg-amber-900 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
+                className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-lg border border-amber-500/60 bg-amber-950/70 px-3.5 py-2 text-sm font-semibold leading-snug text-amber-100 hover:bg-amber-900 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
               >
-                {isRetrying ? "Retrying…" : "Retry with AI"}
+                {isRetrying ? t("card.retrying") : t("card.retryWithAi")}
               </button>
             )}
           </>
         ) : (
           <button
             type="button"
-            aria-label={`Undo reject report ${item.id}`}
+            aria-label={t("card.undoRejectAria", { id: item.id })}
             onClick={() => onUndoReject(item.id)}
-            className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-lg border border-slate-600 bg-slate-800 px-3.5 py-2 text-sm font-semibold text-slate-100 hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"
+            className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-lg border border-slate-600 bg-slate-800 px-3.5 py-2 text-sm font-semibold leading-snug text-slate-100 hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"
           >
-            Undo reject
+            {t("card.undoReject")}
           </button>
         )}
       </div>

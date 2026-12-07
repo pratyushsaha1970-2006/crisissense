@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from "react";
 import type { TriageResult } from "../../../server/src/triage/schema.js";
+import { useT } from "../i18n/i18n.js";
 import type { TriageMeta } from "../state/queueReducer.js";
+import { VoiceInput } from "./VoiceInput.js";
 
 const MAX_MESSAGES = 50;
 const MAX_MESSAGE_LENGTH = 1000;
@@ -33,6 +35,7 @@ function parseMessages(rawText: string): string[] {
 }
 
 export function IntakePanel({ onTriageLoaded }: IntakePanelProps) {
+  const { t } = useT();
   const [rawText, setRawText] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -43,9 +46,9 @@ export function IntakePanel({ onTriageLoaded }: IntakePanelProps) {
 
   let validationError: string | null = null;
   if (tooManyMessages) {
-    validationError = `Maximum ${MAX_MESSAGES} messages allowed (currently ${messages.length}).`;
+    validationError = t("intake.error.tooMany", { max: MAX_MESSAGES, count: messages.length });
   } else if (hasTooLongMessage) {
-    validationError = `Each message must be ${MAX_MESSAGE_LENGTH} characters or fewer.`;
+    validationError = t("intake.error.tooLong", { max: MAX_MESSAGE_LENGTH });
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -53,7 +56,7 @@ export function IntakePanel({ onTriageLoaded }: IntakePanelProps) {
     setSubmitError(null);
 
     if (messages.length === 0) {
-      setSubmitError("Some messages are empty or too long.");
+      setSubmitError(t("intake.error.emptyOrLong"));
       return;
     }
 
@@ -72,24 +75,24 @@ export function IntakePanel({ onTriageLoaded }: IntakePanelProps) {
       });
 
       if (response.status === 400) {
-        setSubmitError("Some messages are empty or too long.");
+        setSubmitError(t("intake.error.emptyOrLong"));
         return;
       }
 
       if (response.status === 429) {
-        setSubmitError("Too many requests, please wait a minute.");
+        setSubmitError(t("intake.error.rateLimit"));
         return;
       }
 
       if (!response.ok) {
-        setSubmitError("Server problem, please try again.");
+        setSubmitError(t("intake.error.server"));
         return;
       }
 
       const data = (await response.json()) as TriageApiResponse;
       onTriageLoaded(data.results, data.meta);
     } catch {
-      setSubmitError("Server problem, please try again.");
+      setSubmitError(t("intake.error.server"));
     } finally {
       setIsLoading(false);
     }
@@ -105,6 +108,14 @@ export function IntakePanel({ onTriageLoaded }: IntakePanelProps) {
     setSubmitError(null);
   }
 
+  function handleVoiceTranscript(transcript: string) {
+    setRawText((prev) => {
+      const trimmedEnd = prev.replace(/\s+$/, "");
+      return trimmedEnd.length > 0 ? `${trimmedEnd}\n${transcript}` : transcript;
+    });
+    setSubmitError(null);
+  }
+
   const displayedError = validationError ?? submitError;
 
   return (
@@ -113,7 +124,7 @@ export function IntakePanel({ onTriageLoaded }: IntakePanelProps) {
       className="rounded-xl border border-slate-800 bg-slate-900 p-4 sm:p-5"
     >
       <h2 id="intake-heading" className="text-lg font-semibold text-white mb-3">
-        Message Intake
+        {t("intake.heading")}
       </h2>
 
       <form onSubmit={(e) => void handleSubmit(e)} noValidate className="space-y-4">
@@ -123,10 +134,10 @@ export function IntakePanel({ onTriageLoaded }: IntakePanelProps) {
               htmlFor="triage-messages"
               className="block text-sm font-medium text-slate-200"
             >
-              Incoming messages (one per line)
+              {t("intake.label")}
             </label>
             <span className="text-xs font-medium text-slate-300">
-              {messages.length} messages
+              {t("intake.count", { count: messages.length })}
             </span>
           </div>
 
@@ -140,7 +151,7 @@ export function IntakePanel({ onTriageLoaded }: IntakePanelProps) {
                 setSubmitError(null);
               }
             }}
-            placeholder="Paste citizen messages here, one per line..."
+            placeholder={t("intake.placeholder")}
             aria-describedby={displayedError ? "intake-error" : undefined}
             aria-invalid={displayedError ? true : undefined}
             className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-slate-100 placeholder:text-slate-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"
@@ -157,13 +168,15 @@ export function IntakePanel({ onTriageLoaded }: IntakePanelProps) {
           )}
         </div>
 
+        <VoiceInput onTranscript={handleVoiceTranscript} disabled={isLoading} />
+
         <div className="flex flex-wrap gap-2.5">
           <button
             type="submit"
             disabled={isLoading || validationError !== null}
             className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-lg bg-sky-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-sky-500 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300"
           >
-            {isLoading ? "Analysing…" : "Triage messages"}
+            {isLoading ? t("intake.submitting") : t("intake.submit")}
           </button>
 
           <button
@@ -172,7 +185,7 @@ export function IntakePanel({ onTriageLoaded }: IntakePanelProps) {
             disabled={isLoading}
             className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-lg border border-slate-600 bg-slate-800 px-4 py-2.5 text-sm font-medium text-slate-100 hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"
           >
-            Load sample messages
+            {t("intake.loadSample")}
           </button>
 
           <button
@@ -181,7 +194,7 @@ export function IntakePanel({ onTriageLoaded }: IntakePanelProps) {
             disabled={isLoading}
             className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-lg border border-slate-700 bg-slate-950 px-4 py-2.5 text-sm font-medium text-slate-200 hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"
           >
-            Clear
+            {t("intake.clear")}
           </button>
         </div>
       </form>

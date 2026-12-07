@@ -445,12 +445,18 @@ function inferResources(
   };
 
   const cleanedForWater = text.replace(FLOOD_CAMP_RE, " ");
-  if (
-    /\b(?:water\s+rising|jol|jal|pani|dube|drowning|capsized|river|boat\s+ulte)\b|জল|নৌকা|पानी|नाव|बाढ़/iu.test(
+  const hasWaterWord =
+    /\b(?:water\s+rising|water\s+entering|jol|jal|pani|dube|drowning|capsized|flood|river|trawler|boat|boat\s+ulte)\b|জল|নৌকা|पानी|नाव|बाढ़/iu.test(
       cleanedForWater
-    )
-  ) {
+    );
+  const hasBoatRescueSignal =
+    /\b(?:trapped|stuck|stranded|atke|phanse|roof|chad|chhat|missing|nikhoj|nikhonj|not\s+returned|no\s+radio\s+contact|capsized|drowning|dube|beh\s+gaya|cannot\s+reach|send\s+(?:a\s+)?boat|boat\s+chai|boat\s+ulte|naav\s+palat|nauka\s+palat)\b|फंसे|आठके|আটকে|ছাদে|নিখোঁজ|लापता/iu.test(
+      text
+    );
+  if (hasWaterWord && hasBoatRescueSignal) {
     add("rescue_boat");
+  } else if (hasWaterWord) {
+    add("evacuation");
   }
   if (
     injuries.length > 0 ||

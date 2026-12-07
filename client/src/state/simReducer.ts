@@ -1,4 +1,5 @@
 import { NIGHT_SHIFT, formatSimTime, toSimMinutes, type NightShiftWave } from "../data/nightShift.js";
+import type { TranslationKey } from "../i18n/strings.en.js";
 
 export type SimStatus = "idle" | "playing" | "paused" | "done";
 export type SimSpeed = 1 | 5 | 20;
@@ -7,6 +8,8 @@ export type SimWaveMode = "ai" | "partial" | "backup" | "error";
 export interface SimLogEntry {
   at: string;
   text: string;
+  key?: TranslationKey;
+  vars?: Record<string, string | number>;
 }
 
 export interface SimState {
@@ -105,7 +108,7 @@ export function simReducer(state: SimState, action: SimAction): SimState {
     }
     case "waveSent": {
       const waveDef = NIGHT_SHIFT.waves[action.wave - 1];
-      const label = waveDef ? ` (${waveDef.label})` : "";
+      const label = waveDef ? waveDef.label : "";
       const at = formatSimTime(state.simMinute);
       return {
         ...state,
@@ -113,7 +116,14 @@ export function simReducer(state: SimState, action: SimAction): SimState {
         nextWave: Math.max(state.nextWave, action.wave + 1),
         log: [
           ...state.log,
-          { at, text: `Wave ${action.wave}${label} sent for triage…` }
+          {
+            at,
+            text: label
+              ? `Wave ${action.wave} (${label}) sent for triage…`
+              : `Wave ${action.wave} sent for triage…`,
+            key: "simulate.log.waveSent",
+            vars: { n: action.wave, label }
+          }
         ]
       };
     }
@@ -123,7 +133,12 @@ export function simReducer(state: SimState, action: SimAction): SimState {
         ...state,
         log: [
           ...state.log,
-          { at, text: `Wave ${action.wave} failed — retrying once in 10 s…` }
+          {
+            at,
+            text: `Wave ${action.wave} failed — retrying once in 10 s…`,
+            key: "simulate.log.waveRetry",
+            vars: { n: action.wave }
+          }
         ]
       };
     }
@@ -141,7 +156,17 @@ export function simReducer(state: SimState, action: SimAction): SimState {
         ...state,
         inFlight: state.inFlight === action.wave ? null : state.inFlight,
         status: isLastWaveDone ? "done" : state.status,
-        log: [...state.log, { at, text }]
+        log: [
+          ...state.log,
+          action.detail
+            ? { at, text }
+            : {
+                at,
+                text,
+                key: action.ok ? "simulate.log.waveDoneOk" : "simulate.log.waveDoneFail",
+                vars: { n: action.wave, mode: action.mode }
+              }
+        ]
       };
     }
   }

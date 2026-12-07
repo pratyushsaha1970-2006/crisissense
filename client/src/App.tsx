@@ -5,6 +5,7 @@ import { IntakePanel } from "./components/IntakePanel.tsx";
 import { QueuePanel } from "./components/QueuePanel.tsx";
 import { SimulateNightPanel } from "./components/SimulateNightPanel.tsx";
 import { TrustPanel } from "./components/TrustPanel.tsx";
+import { en, LanguageProvider, useT, type TranslationKey, type UiLanguage } from "./i18n/i18n.tsx";
 import {
   initialQueueState,
   queueReducer,
@@ -21,13 +22,10 @@ interface HealthResponse {
   service?: string;
 }
 
-const TABS: readonly { id: WorkspaceTab; label: string }[] = [
-  { id: "triage", label: "Triage" },
-  { id: "simulate", label: "Simulate Night" },
-  { id: "trust", label: "Trust" }
-];
+const TABS: readonly WorkspaceTab[] = ["triage", "simulate", "trust"];
 
-export default function App() {
+function AppContent() {
+  const { lang, setLang, t } = useT();
   const [serverStatus, setServerStatus] = useState<ServerStatus>("checking");
   const [activeTab, setActiveTab] = useState<WorkspaceTab>("triage");
   const [queueState, dispatch] = useReducer(queueReducer, initialQueueState);
@@ -69,10 +67,10 @@ export default function App() {
 
   const statusText =
     serverStatus === "ok"
-      ? "Server: ok"
+      ? t("app.server.ok")
       : serverStatus === "unreachable"
-        ? "Server: unreachable"
-        : "Server: checking...";
+        ? t("app.server.unreachable")
+        : t("app.server.checking");
 
   const statusBadgeClasses =
     serverStatus === "ok"
@@ -124,7 +122,7 @@ export default function App() {
       });
 
       if (!response.ok) {
-        dispatch({ type: "announce", message: "AI still busy, try again in a minute" });
+        dispatch({ type: "announce", message: t("card.retryBusyAnnounce") });
         return;
       }
 
@@ -133,17 +131,17 @@ export default function App() {
       if (retried && retried.source === "ai") {
         dispatch({ type: "replaceItem", id, result: retried });
       } else {
-        dispatch({ type: "announce", message: "AI still busy, try again in a minute" });
+        dispatch({ type: "announce", message: t("card.retryBusyAnnounce") });
       }
     } catch {
-      dispatch({ type: "announce", message: "AI still busy, try again in a minute" });
+      dispatch({ type: "announce", message: t("card.retryBusyAnnounce") });
     } finally {
       setRetryingId((current) => (current === id ? null : current));
     }
   }
 
   function handleTabKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    const currentIndex = TABS.findIndex((t) => t.id === activeTab);
+    const currentIndex = TABS.indexOf(activeTab);
     if (currentIndex === -1) return;
 
     let nextIndex: number | null = null;
@@ -159,7 +157,7 @@ export default function App() {
 
     if (nextIndex !== null) {
       event.preventDefault();
-      const targetTab = TABS[nextIndex]!.id;
+      const targetTab = TABS[nextIndex]!;
       setActiveTab(targetTab);
       tabRefs.current[targetTab]?.focus();
     }
@@ -172,53 +170,82 @@ export default function App() {
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col">
       <div
         role="note"
-        className="w-full bg-amber-300 text-slate-950 border-b border-amber-500 px-4 py-2.5 text-sm sm:text-base font-semibold text-center"
+        className="sticky top-0 z-50 w-full bg-amber-300 text-slate-950 border-b border-amber-500 px-4 py-2.5 text-sm sm:text-base font-semibold text-center"
       >
-        Decision-support prototype, not a real emergency service. In an emergency call 112.
+        <p>{t("disclaimer.banner")}</p>
+        {lang !== "en" && (
+          <p className="mt-0.5 text-xs sm:text-sm font-medium">{en["disclaimer.banner"]}</p>
+        )}
       </div>
 
-      <header className="border-b border-slate-800 bg-slate-900/90 px-4 pt-4 pb-0 sm:px-6">
+      <header className="relative z-10 border-b border-slate-800 bg-slate-900/90 px-4 pt-4 pb-0 sm:px-6">
         <div className="mx-auto max-w-7xl space-y-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-white">
-              CrisisSense: AI Emergency Triage Command Center
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-white leading-snug">
+              {t("app.title")}
             </h1>
-            <p
-              aria-live="polite"
-              className={`inline-flex items-center self-start sm:self-auto rounded-md border px-3 py-1.5 text-sm font-medium ${statusBadgeClasses}`}
-            >
-              {statusText}
-            </p>
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="flex items-center gap-2">
+                <label
+                  htmlFor="ui-lang-select"
+                  className="text-xs sm:text-sm font-medium text-slate-200 whitespace-nowrap"
+                >
+                  {t("app.languageLabel")}
+                </label>
+                <select
+                  id="ui-lang-select"
+                  value={lang}
+                  onChange={(e) => setLang(e.target.value as UiLanguage)}
+                  className="min-h-11 rounded-md border border-slate-600 bg-slate-900 px-3 text-sm font-medium text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"
+                >
+                  <option value="en" lang="en">
+                    English
+                  </option>
+                  <option value="hi" lang="hi">
+                    हिन्दी
+                  </option>
+                  <option value="bn" lang="bn">
+                    বাংলা
+                  </option>
+                </select>
+              </div>
+              <p
+                aria-live="polite"
+                className={`inline-flex items-center rounded-md border px-3 py-1.5 text-sm font-medium leading-snug ${statusBadgeClasses}`}
+              >
+                {statusText}
+              </p>
+            </div>
           </div>
 
           <div
             role="tablist"
-            aria-label="Command center views"
+            aria-label={t("nav.tablistLabel")}
             onKeyDown={handleTabKeyDown}
             className="flex max-w-full overflow-x-auto gap-1"
           >
-            {TABS.map((tab) => {
-              const selected = activeTab === tab.id;
+            {TABS.map((tabId) => {
+              const selected = activeTab === tabId;
               return (
                 <button
-                  key={tab.id}
+                  key={tabId}
                   ref={(el) => {
-                    tabRefs.current[tab.id] = el;
+                    tabRefs.current[tabId] = el;
                   }}
                   type="button"
                   role="tab"
-                  id={`tab-${tab.id}`}
+                  id={`tab-${tabId}`}
                   aria-selected={selected}
-                  aria-controls={`panel-${tab.id}`}
+                  aria-controls={`panel-${tabId}`}
                   tabIndex={selected ? 0 : -1}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`min-h-[44px] shrink-0 whitespace-nowrap rounded-t-lg border-b-2 px-4 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-sky-300 motion-reduce:transition-none ${
+                  onClick={() => setActiveTab(tabId)}
+                  className={`min-h-[44px] shrink-0 whitespace-nowrap rounded-t-lg border-b-2 px-4 py-2.5 text-sm font-semibold leading-snug focus:outline-none focus:ring-2 focus:ring-sky-300 motion-reduce:transition-none ${
                     selected
                       ? "border-sky-400 bg-slate-950 text-sky-200"
                       : "border-transparent text-slate-300 hover:bg-slate-800/70 hover:text-white"
                   }`}
                 >
-                  {tab.label}
+                  {t(`nav.tab.${tabId}` as TranslationKey)}
                 </button>
               );
             })}
@@ -269,9 +296,7 @@ export default function App() {
               onRetry={handleRetryWithAi}
               retryingId={retryingId}
               emptyMessage={
-                activeTab === "simulate"
-                  ? "Press Play to replay the night. Cards appear here as each wave is triaged."
-                  : undefined
+                activeTab === "simulate" ? t("queue.emptySimulate") : undefined
               }
             />
           </div>
@@ -288,8 +313,16 @@ export default function App() {
       </main>
 
       <footer className="border-t border-slate-800 bg-slate-900/80 px-4 py-4 sm:px-6 text-center text-xs sm:text-sm text-slate-300">
-        CrisisSense · decision-support prototype · suggestions are never dispatched automatically.
+        {t("app.footer")}
       </footer>
     </div>
+  );
+}
+
+export default function App() {
+  return (
+    <LanguageProvider>
+      <AppContent />
+    </LanguageProvider>
   );
 }

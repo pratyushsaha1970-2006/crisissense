@@ -155,16 +155,20 @@ export function deterministicPlan(item: PlannerItemInput): ResourceSuggestion[] 
     candidates.set(unitId, appendLocationNotice(fullRationale, report.location));
   }
 
-  const WATER_UNIT_RE =
+  const WATER_WORD_RE =
     /\b(?:drowning|dube|beh gaya|capsized|boat\s+ulte|naav\s+palat|nauka\s+palat|water\s+rising|water\s+entering|jol|jal|pani|flood|river|trawler|boat)\b|ডুবে|জল|নৌকা|पानी|नाव|बाढ़/iu;
+  const BOAT_RESCUE_SIGNAL_RE =
+    /\b(?:trapped|stuck|stranded|atke|phanse|roof|chad|chhat|missing|nikhoj|nikhonj|not\s+returned|no\s+radio\s+contact|capsized|drowning|dube|beh\s+gaya|cannot\s+reach|send\s+(?:a\s+)?boat|boat\s+chai|boat\s+ulte|naav\s+palat|nauka\s+palat)\b|फंसे|आठके|আটকে|ছাদে|নিখোঁজ|लापता/iu;
+  const hasWaterWord = WATER_WORD_RE.test(textForWater);
+  const hasBoatRescueSignal = BOAT_RESCUE_SIGNAL_RE.test(text);
   if (
     report.resourcesNeeded.includes("rescue_boat") ||
-    WATER_UNIT_RE.test(textForWater)
+    (hasWaterWord && hasBoatRescueSignal)
   ) {
     addCandidate(
       "water_rescue_boat",
       "water rescue capability indicated",
-      [WATER_UNIT_RE]
+      [WATER_WORD_RE, BOAT_RESCUE_SIGNAL_RE]
     );
   }
 
@@ -209,15 +213,17 @@ export function deterministicPlan(item: PlannerItemInput): ResourceSuggestion[] 
     );
   }
 
-  const EVAC_RE = /\b(?:stuck|stranded|trapped|atke|phanse|roof|chad|chhat)\b|ছাদে|आठके|আটকে|फंसे/iu;
+  const EVAC_RE =
+    /\b(?:stuck|stranded|trapped|atke|phanse|roof|chad|chhat|water\s+entering|water\s+rising|flood)\b|ছাদে|आठके|আটকে|फंसे|घर\s+में\s+घुस|বাড়িতে\s+জল|বাড়িতে\s+জল|बाढ़/iu;
   if (
     report.resourcesNeeded.includes("evacuation") ||
-    EVAC_RE.test(text)
+    EVAC_RE.test(textForWater) ||
+    (hasWaterWord && !hasBoatRescueSignal)
   ) {
     addCandidate(
       "civil_defence_evacuation",
-      "evacuation support for stranded people",
-      [EVAC_RE, VULN_CHILD_PHRASE_RE]
+      "evacuation support for stranded or flood-affected people",
+      [EVAC_RE, WATER_WORD_RE, VULN_CHILD_PHRASE_RE]
     );
   }
 

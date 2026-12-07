@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { run as runPlanner, type PlannerItemInput } from "../server/src/agents/planner.js";
 import type { LlmClient } from "../server/src/triage/llm.js";
 import type { ExtractedReport } from "../server/src/triage/schema.js";
+import { triage } from "../server/src/triage/triageService.js";
 
 function makePlannerItem(
   id: string,
@@ -114,5 +115,38 @@ describe("planner agent", () => {
     expect(out[0]?.suggestions[0]?.unitId).toBe("ambulance_108");
     expect(out[0]?.suggestions[0]?.rationale).toContain("'Snake bite'");
     expect(out[0]?.suggestions[0]?.rationale).toContain("'12 year old boy'");
+  });
+
+  it("requires both water word and rescue signal for boat team, routing house-flooding alone to evacuation", async () => {
+    const plannerOut = await runPlanner(
+      [
+        makePlannerItem("h1", "पानी घर में घुस गया है", {
+          location: null,
+          urgency: "high",
+          resourcesNeeded: []
+        }),
+        makePlannerItem("b1", "মহিষাদলে তিনজন ছাদে আটকে আছি নিচে জল ভর্তি", {
+          location: "মহিষাদলে",
+          urgency: "critical",
+          resourcesNeeded: []
+        })
+      ],
+      { llm: null, useAi: false }
+    );
+
+    expect(plannerOut[0]?.suggestions.some((s) => s.unitId === "water_rescue_boat")).toBe(false);
+    expect(plannerOut[0]?.suggestions.some((s) => s.unitId === "civil_defence_evacuation")).toBe(true);
+    expect(plannerOut[1]?.suggestions.some((s) => s.unitId === "water_rescue_boat")).toBe(true);
+
+    const offlineTriage = await triage(
+      [
+        "पानी घर में घुस गया है",
+        "মহিষাদলে তিনজন ছাদে আটকে আছি নিচে জল ভর্তি"
+      ],
+      null
+    );
+    expect(offlineTriage.results[0]?.suggestions.some((s) => s.unitId === "water_rescue_boat")).toBe(false);
+    expect(offlineTriage.results[0]?.suggestions.some((s) => s.unitId === "civil_defence_evacuation")).toBe(true);
+    expect(offlineTriage.results[1]?.suggestions.some((s) => s.unitId === "water_rescue_boat")).toBe(true);
   });
 });
